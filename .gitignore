@@ -1,0 +1,31 @@
+# 비밀키·로컬 설정
+.env
+*.pem
+
+# 수집 데이터·DB (재생성 가능). 테스트용 고정 샘플은 tests/fixtures 에 둡니다.
+data/
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 에디터·OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 프론트엔드 (생기면)
+node_modules/
+.next/

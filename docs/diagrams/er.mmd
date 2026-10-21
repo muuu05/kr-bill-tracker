@@ -1,0 +1,36 @@
+erDiagram
+    bills ||--o{ bill_versions : "변경 이력"
+    bills ||--o{ events : "발생"
+    events ||--o{ alerts : "평가 결과"
+    watchlists ||--o{ alerts : "조건 일치"
+    bills ||--o{ alerts : ""
+    bills {
+        string bill_id PK "BILL_NO 는 유일하지 않음"
+        string bill_no
+        string id_prefix "PRC / GOV"
+        string committee
+        json raw "원본 행"
+        string row_hash
+        text summary_text
+    }
+    events {
+        int id PK
+        string type "NEW_BILL|BILL_CHANGED|SUMMARY_READY"
+        json payload "변경 필드 diff"
+    }
+    watchlists {
+        int id PK
+        json keywords
+        json exclude_keywords
+        json committees
+    }
+    alerts {
+        int id PK
+        text reason
+        datetime delivered_at
+    }
+    sync_runs {
+        int id PK
+        string status
+        int calls
+    }

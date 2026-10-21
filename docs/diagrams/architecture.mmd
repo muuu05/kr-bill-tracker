@@ -1,0 +1,55 @@
+flowchart TB
+    subgraph EXT["외부"]
+        API["열린국회정보 Open API<br/>ALLBILLV2 · BPMBILLSUMMARY<br/>입법예고 nknalejkafmvgzmpt"]
+        LLM["LLM API<br/>(모델 ID는 환경변수)"]
+        MSG["메신저·메일<br/>Telegram / Slack / Email"]
+    end
+
+    subgraph COLLECT["수집 계층 (구현됨)"]
+        SCH["Scheduler<br/>APScheduler · 매일/매주"]
+        CRW["Crawler<br/>recent · committee · full"]
+        CLI["AssemblyClient<br/>호출 간격 · 재시도 · 키 마스킹<br/>페이지 이상 감지"]
+    end
+
+    subgraph STORE["저장 계층 (SQLite → PostgreSQL)"]
+        RAW[("bills.raw / bill_versions<br/>원본 보존 · 변경 이력")]
+        CORE[("bills 핵심 컬럼<br/>정규화")]
+        EVT[("events<br/>NEW · CHANGED · SUMMARY_READY")]
+        WL[("watchlists<br/>키워드 · 제외어 · 소관위")]
+        ALT[("alerts")]
+        AIR[("ai_results<br/>요약 · 영향 산업 · 근거 인용")]
+    end
+
+    subgraph AIW["AI 계층 (계획)"]
+        AIJ["AI Worker<br/>SUMMARY_READY 소비"]
+        VAL["검증기<br/>인용문이 원문에 있는지 검사"]
+        EVAL["평가<br/>라벨셋 · F1 · 일치도"]
+    end
+
+    subgraph SERVE["제공 계층 (계획)"]
+        BE["FastAPI<br/>/bills /watchlists /alerts"]
+        FE["대시보드<br/>타임라인 · 워치리스트 · 마감 캘린더"]
+    end
+
+    USER(["B2B 사용자<br/>대관 · 법무 · 협회 · 기자·연구자"])
+
+    SCH --> CRW --> CLI --> API
+    CRW --> RAW
+    CRW --> CORE
+    CRW --> EVT
+    EVT --> ALT
+    WL --> ALT
+    ALT -->|digest| MSG
+    EVT --> AIJ --> LLM
+    AIJ --> VAL --> AIR
+    EVAL -.-> AIR
+    CORE --> BE
+    AIR --> BE
+    ALT --> BE
+    BE --> FE --> USER
+    MSG --> USER
+
+    classDef done fill:#e6f4ea,stroke:#2e7d32,color:#111;
+    classDef plan fill:#fff8e1,stroke:#b26a00,stroke-dasharray:4 3,color:#111;
+    class SCH,CRW,CLI,RAW,CORE,EVT,WL,ALT done;
+    class AIJ,VAL,EVAL,AIR,BE,FE plan;

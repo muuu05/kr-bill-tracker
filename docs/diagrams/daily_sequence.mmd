@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant S as Scheduler (매일 03:00 KST)
+    participant C as Crawler
+    participant A as Open API
+    participant D as DB
+    participant W as Alert engine
+    participant U as 사용자(digest)
+
+    S->>C: run_daily()
+    C->>A: ALLBILLV2 (ERACO, 최신 N페이지)
+    A-->>C: 행들
+    C->>D: 원본 비교(row_hash) → 신규/변경만 저장 + events
+    C->>A: ALLBILLV2 (JRCMIT_NM = MVP 소관위)
+    C->>D: 상태 변화 반영
+    C->>A: BPMBILLSUMMARY (제안이유 없는 법안)
+    C->>D: summary 저장 + SUMMARY_READY
+    C->>W: process_events()
+    W->>D: events × watchlists → alerts
+    U->>D: billtrack digest
+    D-->>U: 매칭 법안 · 변경 필드 요약
