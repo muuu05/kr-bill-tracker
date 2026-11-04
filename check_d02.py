@@ -28,7 +28,7 @@ with httpx.Client(timeout=60) as client:
             response.raise_for_status()
             data = response.json()
         except (httpx.HTTPError, ValueError):
-            raise SystemExit(f"{page}페이지 요청 실패")
+            raise SystemExit(f"{page}페이지 요청 실패") from None
 
         if "ALLBILLV2" not in data:
             raise SystemExit(f"API 응답 코드: {data.get('RESULT', {}).get('CODE')}")
