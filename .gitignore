@@ -29,4 +29,3 @@ Thumbs.db
 # 프론트엔드 (생기면)
 node_modules/
 .next/
-.env

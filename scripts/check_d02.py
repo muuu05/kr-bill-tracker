@@ -1,3 +1,9 @@
+"""D-02 검증: API 의 제22대 전체 BILL_ID 와 로컬 DB(bills) 를 비교한다(인증키 필요, 약 23회 호출).
+
+    python scripts/check_d02.py
+
+결과 기록: docs/D-02.md
+"""
 
 import os
 import sqlite3
@@ -6,7 +12,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-folder = Path(__file__).resolve().parent
+folder = Path(__file__).resolve().parents[1]  # 저장소 최상위(.env, data/)
 load_dotenv(folder / ".env")
 key = os.environ["ASSEMBLY_API_KEY"]
 

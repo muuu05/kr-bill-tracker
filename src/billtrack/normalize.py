@@ -26,12 +26,15 @@ FIELD_CANDIDATES: dict[str, tuple[str, ...]] = {
     "proposer": ("PPSR", "PPSR_NM", "PROPOSER"),
     "proposed_on": ("PPSL_DT", "PROPOSE_DT"),
     "promulgated_on": ("PROM_DT",),
-   "proc_result": ("RGS_CONF_RSLT", "LAW_PROC_RSLT", "JRCMIT_PROC_RSLT", "PROC_RESULT", "PROC_RESULT_CD", "PROC_RSLT"),
+    "proc_result": ("RGS_CONF_RSLT", "LAW_PROC_RSLT", "JRCMIT_PROC_RSLT", "PROC_RESULT", "PROC_RESULT_CD", "PROC_RSLT"),
 }
 
 # 2026-10-14 개발 중 실제 응답으로 이름을 확인한 필드(ALLBILLV2 기준)
 VERIFIED_FIELDS = frozenset(
-   {"BILL_ID", "BILL_NO", "JRCMIT_NM", "PPSR_KND", "PROM_DT", "RGS_CONF_NM", "RGS_CONF_RSLT", "PPSL_SESS","BILL_NM", "PPSR_NM", "PPSL_DT"}
+    {
+        "BILL_ID", "BILL_NO", "BILL_NM", "JRCMIT_NM", "PPSR_KND", "PPSR_NM", "PPSL_DT",
+        "PPSL_SESS", "PROM_DT", "RGS_CONF_NM", "RGS_CONF_RSLT",
+    }
 )
 
 REQUIRED_COLUMNS = ("bill_id", "bill_no")
