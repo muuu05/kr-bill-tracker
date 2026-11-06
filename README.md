@@ -42,6 +42,14 @@ billtrack stats
 ```
 인증키 없이 `inspect` 만 sample 모드(5건)로 가능합니다. 나머지는 키가 없으면 안내 후 종료합니다.
 
+## 조회 API
+```bash
+pip install -e ".[api]"
+python scripts/seed_demo.py                                  # (선택) 키 없이 실제 응답 표본 10건으로 data/demo.db
+uvicorn --factory billtrack.api:create_app_from_env --port 8000   # DATABASE_URL 의 DB 를 읽음, 문서: /docs
+```
+엔드포인트와 설계는 `docs/API.md`.
+
 ## 알아 둘 점
 - 같은 `BILL_NO` 에 `BILL_ID` 접두어(PRC_/GOV_)만 다른 레코드가 있어 기본키는 `BILL_ID`. GOV_ 는 저장하되 알림·요약에서 기본 제외(`EXCLUDE_ID_PREFIXES`).
 - 위원회 필터만 쓰면 접수 직후 법안을 놓쳐서 `recent` 모드를 함께 씁니다.
