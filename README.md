@@ -50,7 +50,7 @@ python scripts/seed_demo.py                                  # (선택) 키 없�
 uvicorn --factory billtrack.api:create_app_from_env --port 8000   # DATABASE_URL 의 DB 를 읽음, 문서: /docs
 streamlit run dashboard/app.py                               # 법안 타임라인 · 워치리스트 화면
 ```
-엔드포인트와 설계는 `docs/API.md`.
+엔드포인트와 설계는 `docs/API.md`, 화면 흐름은 `docs/WIREFRAME.md`.
 
 ## 알아 둘 점
 - 같은 `BILL_NO` 에 `BILL_ID` 접두어(PRC_/GOV_)만 다른 레코드가 있어 기본키는 `BILL_ID`. GOV_ 는 저장하되 알림·요약에서 기본 제외(`EXCLUDE_ID_PREFIXES`).
