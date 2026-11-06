@@ -40,3 +40,18 @@
   코드는 `normalize.FIELD_CANDIDATES` 의 **후보 이름**으로 핵심 컬럼을 채우고, 검증된 이름은 `VERIFIED_FIELDS` 에만 둡니다.
   → 작업 **D-01**: 인증키로 `billtrack inspect ALLBILLV2 --save tests/fixtures/real` 실행 후 결과로 확정.
 - 키가 있을 때의 실제 페이지 이동 동작, 입법예고 API의 전체 필드, 표결 `반대/기권` 값의 실제 표기.
+
+## 실제 인증키로 확인한 내용 (2026-10-29)
+
+- `ALLBILLV2`, 필터 `ERACO=제22대`: 전체 22,255건, 확인 응답 5행.
+- 원본 응답 저장: `tests/fixtures/real/ALLBILLV2_a949353f.json` (인증키 미포함)
+- 값 확인: `BILL_ID`, `BILL_NO`, `BILL_NM`, `PPSR_KND`, `PPSR_NM`, `PPSL_DT`
+- 소관위원회 필드는 `JRCMIT_NM`, 처리 결과는 `RGS_CONF_RSLT`에서 확인했다. 처리 결과 후보에는 `LAW_PROC_RSLT`, `JRCMIT_PROC_RSLT`도 포함한다.
+- 공포일 필드명은 `PROM_DT`로 확인했다. 이번 표본에서는 값이 `null`이었다. 최신 제22대 의안도 접수 단계라 위원회·공포일·처리 결과 값이 비어 있을 수 있다.
+
+### 제21대 실제 응답 표본
+
+- `ALLBILLV2`, 필터 `ERACO=제21대`: 전체 26,721건, 확인 응답 5행.
+- 원본 샘플: `tests/fixtures/real/ALLBILLV2_e2d4437d.json` (인증키 미포함)
+- `JRCMIT_NM`에서 `문화체육관광위원회`, `RGS_CONF_RSLT`에서 `임기만료폐기`를 실제 확인했다.
+- `PROM_DT` 필드는 응답에 있었지만 이 표본에서는 `null`이었다. 따라서 `promulgated_on` 매핑은 `PROM_DT`로 유지한다.

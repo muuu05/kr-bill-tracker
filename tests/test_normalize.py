@@ -93,5 +93,5 @@ def test_field_report():
     report = {r["column"]: r for r in n.field_report(rows)}
     assert report["committee"]["used"] == "JRCMIT_NM" and report["committee"]["filled"] == 1
     assert report["committee"]["verified"] is True
-    assert report["name"]["used"] == "BILL_NM" and report["name"]["verified"] is False
+    assert report["name"]["used"] == "BILL_NM" and report["name"]["verified"] is True
     assert report["proposer"]["used"] is None
