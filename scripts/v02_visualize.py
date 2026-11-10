@@ -44,7 +44,15 @@ committee_counts.plot.barh(ax=ax, color="#4878A8")
 ax.set_title("제22대 국회 위원회별 법안 건수 (상위 10개)")
 ax.set_xlabel("법안 수")
 ax.set_ylabel("")
-fig.tight_layout()
+fig.text(
+    0.01, 0.01,
+    '출처: 국회사무처 열린국회정보 Open API | 제22대 국회 법안 데이터',
+    ha="left",
+    va="bottom",
+    fontsize=9,
+    color="#666666",
+)
+fig.tight_layout(rect=[0, 0.05, 1, 0.96])
 fig.savefig(OUT_DIR / "committee_counts.png", dpi=200)
 plt.close(fig)
 
@@ -63,29 +71,87 @@ ax.set_title("제22대 국회 월별 법안 발의 추이")
 ax.set_xlabel("발의 월")
 ax.set_ylabel("법안 수")
 ax.tick_params(axis="x", rotation=60)
-fig.tight_layout()
+fig.text(
+    0.01, 0.01,
+    '출처: 국회사무처 열린국회정보 Open API | 제22대 국회 법안 데이터',
+    ha="left",
+    va="bottom",
+    fontsize=9,
+    color="#666666",
+)
+fig.tight_layout(rect=[0, 0.05, 1, 0.96])
 fig.savefig(OUT_DIR / "monthly_trend.png", dpi=200)
 plt.close(fig)
 
 # 3. Processing result distribution
-results = (
-    df["proc_result"]
-    .fillna("처리결과 미기록")
-    .value_counts()
-    .sort_values()
+results = df["proc_result"].fillna("처리결과 미기록").value_counts()
+
+missing_count = results.get("처리결과 미기록", 0)
+recorded = results.drop("처리결과 미기록", errors="ignore")
+recorded = recorded.sort_values()
+
+fig, (ax1, ax2) = plt.subplots(
+    1, 2,
+    figsize=(16, 7),
+    gridspec_kw={"width_ratios": [1, 2.5]},
 )
 
-fig, ax = plt.subplots(figsize=(11, 6))
-results.plot.barh(ax=ax, color="#679C83")
-ax.set_title("제22대 국회 법안 처리결과 분포")
-ax.set_xlabel("법안 수")
-ax.set_ylabel("")
-fig.tight_layout()
+# Left: overall recording status
+status_counts = pd.Series({
+    "처리결과 미기록": missing_count,
+    "처리결과 기록": recorded.sum(),
+})
+
+ax1.bar(
+    status_counts.index,
+    status_counts.values,
+    color=["#A0A0A0", "#4878A8"],
+)
+
+ax1.set_title("처리결과 기록 현황", fontsize=14)
+ax1.set_ylabel("법안 수")
+ax1.tick_params(axis="x", rotation=15)
+
+for i, value in enumerate(status_counts.values):
+    ax1.text(i, value + 200, f"{value:,}", ha="center")
+
+# Right: detailed processing results
+recorded.plot.barh(ax=ax2, color="#679C83")
+
+ax2.set_title("처리결과별 법안 건수", fontsize=14)
+ax2.set_xlabel("법안 수")
+ax2.set_ylabel("")
+ax2.set_xscale("symlog", linthresh=10)
+
+for i, value in enumerate(recorded.values):
+    ax2.annotate(
+        f"{value:,}",
+        (value, i),
+        xytext=(5, 0),
+        textcoords="offset points",
+        va="center",
+        fontsize=10,
+    )
+
+ax2.set_xlim(right=recorded.max() * 2)
+
+fig.suptitle(
+    "제22대 국회 법안 처리결과 분포",
+    fontsize=17,
+    fontweight="bold",
+)
+
+fig.tight_layout(rect=[0, 0.05, 1, 0.96])
+fig.text(
+    0.01, 0.01,
+    '출처: 국회사무처 열린국회정보 Open API | 제22대 국회 법안 데이터',
+    ha="left",
+    va="bottom",
+    fontsize=9,
+    color="#666666",
+)
 fig.savefig(OUT_DIR / "processing_results.png", dpi=200)
 plt.close(fig)
-
-print("Saved 3 figures to:", OUT_DIR)
-
 
 # 4. Monthly proposal trends by committee
 trend_df = df.copy()
@@ -118,7 +184,15 @@ ax.set_xlabel("발의 월")
 ax.set_ylabel("법안 수")
 ax.tick_params(axis="x", rotation=60)
 ax.legend(fontsize=9)
-fig.tight_layout()
+fig.text(
+    0.01, 0.01,
+    '출처: 국회사무처 열린국회정보 Open API | 제22대 국회 법안 데이터',
+    ha="left",
+    va="bottom",
+    fontsize=9,
+    color="#666666",
+)
+fig.tight_layout(rect=[0, 0.05, 1, 0.96])
 fig.savefig(OUT_DIR / "committee_monthly_trend.png", dpi=200)
 plt.close(fig)
 
