@@ -74,5 +74,5 @@ uvicorn --factory billtrack.api:create_app_from_env --port 8000   # DATABASE_URL
 - 출처 표시: 열린국회정보 Open API (이용약관 제7조). AI 요약은 원문 확인이 필요하다는 고지와 함께 쓰세요.
 
 ## 팀 작업
-`docs/TASK_MENU.md` 에서 작업을 골라 가세요(3명, 공통 3개를 뺀 필수 74점 → 1인당 약 25점, 2026-11-10 영향 분석·시연 환경 작업 추가 반영). 진행 상태는 Notion 보드에서 관리합니다.
+`docs/TASK_MENU.md` 에서 작업을 골라 가세요(3명, 공통 3개를 뺀 필수 75점 → 1인당 약 25점, 2026-11-10 영향 분석·시연 환경 작업 추가 반영). 진행 상태는 Notion 보드에서 관리합니다.
 GitHub 업로드: `bash scripts/bootstrap_github.sh` (스크립트 상단 설명 참고).
