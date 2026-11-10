@@ -1,66 +1,73 @@
-﻿"""D-03: 제안이유 확보율 및 데이터 품질 통계."""
+﻿"""D-03: Summary coverage and data quality statistics."""
 
 import csv
-import sqlite3
 from pathlib import Path
 
-DB_PATH = Path("data/billtrack.db")
+from sqlalchemy import select
+
+from billtrack.config import Settings
+from billtrack.db import make_engine
+from billtrack.models import Bill
+
 OUTPUT_PATH = Path("docs/d03_summary_stats.csv")
 
 
-def main():
-    if not DB_PATH.is_file():
-        raise FileNotFoundError(f"DB 파일이 없습니다: {DB_PATH}")
-
-    with sqlite3.connect(DB_PATH) as conn:
-        columns = {
-            row[1]
-            for row in conn.execute("PRAGMA table_info(bills)")
-        }
-        required = {"era", "summary_text"}
-        if not required.issubset(columns):
-            raise RuntimeError(
-                f"필요한 DB 컬럼이 없습니다: {required - columns}"
-            )
-
-        rows = conn.execute(
-            "SELECT summary_text FROM bills WHERE era = ?",
-            ("제22대",),
-        ).fetchall()
-
+def calculate_stats(rows):
+    """Calculate coverage using checked bills as the denominator."""
     total = len(rows)
-    filled = sum(bool(text and text.strip()) for (text,) in rows)
-    missing = total - filled
+    checked = sum(checked_at is not None for checked_at, _ in rows)
+    filled = sum(
+        checked_at is not None and bool(text and text.strip())
+        for checked_at, text in rows
+    )
+    missing = checked - filled
+    unchecked = total - checked
     broken = sum(
-        "？" in text
-        for (text,) in rows
-        if text and text.strip()
+        checked_at is not None and bool(text and text.strip()) and "？" in text
+        for checked_at, text in rows
     )
 
-    def rate(count):
-        return round(count / total * 100, 2) if total else 0.0
+    def rate(count, denominator):
+        return round(count / denominator * 100, 2) if denominator else 0.0
 
-    stats = [
-        ("전체 법안 수", total, 100.0 if total else 0.0),
-        ("제안이유 확보", filled, rate(filled)),
-        ("제안이유 누락", missing, rate(missing)),
-        ("깨진 문자 포함", broken, rate(broken)),
+    return [
+        ("Total bills", total, 100.0 if total else 0.0),
+        ("Checked bills", checked, rate(checked, total)),
+        ("Summary available", filled, rate(filled, checked)),
+        ("Summary unavailable", missing, rate(missing, checked)),
+        ("Unchecked bills", unchecked, rate(unchecked, total)),
+        ("Broken characters", broken, rate(broken, checked)),
     ]
 
-    print("\nD-03 제안이유 품질 통계")
+
+def main():
+    settings = Settings.from_env()
+    engine = make_engine(settings.database_url)
+
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(Bill.summary_checked_at, Bill.summary_text)
+            .where(Bill.era == settings.era)
+        ).all()
+
+    stats = calculate_stats(rows)
+
+    print("\nD-03 Summary Coverage Statistics")
     print("-" * 45)
+    print(f"Era: {settings.era}")
+    print(f"Database: {settings.database_url}")
 
     for label, count, percent in stats:
-        print(f"{label}: {count}건 ({percent:.2f}%)")
+        print(f"{label}: {count} ({percent:.2f}%)")
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    with OUTPUT_PATH.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.writer(f)
-        writer.writerow(["항목", "건수", "비율(%)"])
+    with OUTPUT_PATH.open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Metric", "Count", "Rate (%)"])
         writer.writerows(stats)
 
-    print(f"\nCSV 저장 완료: {OUTPUT_PATH}")
+    print(f"\nCSV saved: {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
