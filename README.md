@@ -43,11 +43,12 @@ billtrack stats
 ```
 인증키 없이 `inspect` 만 sample 모드(5건)로 가능합니다. 나머지는 키가 없으면 안내 후 종료합니다.
 
-## 조회 API
+## 조회 API · 대시보드
 ```bash
-pip install -e ".[api]"
+pip install -e ".[api,ui]"
 python scripts/seed_demo.py                                  # (선택) 키 없이 실제 응답 표본 10건으로 data/demo.db
 uvicorn --factory billtrack.api:create_app_from_env --port 8000   # DATABASE_URL 의 DB 를 읽음, 문서: /docs
+streamlit run dashboard/app.py                               # 법안 타임라인 · 워치리스트 화면
 ```
 엔드포인트와 설계는 `docs/API.md`.
 
