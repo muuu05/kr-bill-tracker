@@ -1,5 +1,9 @@
 import json
 
+SECTOR_CODES = frozenset(
+    'FINANCE HEALTH TECH ENERGY MANUFACTURING TRANSPORT CONSTRUCTION AGRICULTURE EDUCATION TOURISM LABOR PUBLIC WELFARE OTHER'.split()
+)
+
 
 def validate_ai_output(raw_json: str, summary_text: str) -> tuple[dict, int]:
     """모델 출력을 검사하고, 정리한 결과와 인용 오류로 제외한 항목 수를 반환한다."""
@@ -30,17 +34,24 @@ def validate_ai_output(raw_json: str, summary_text: str) -> tuple[dict, int]:
 
     kept = []
     for group in groups:
-        if not isinstance(group, dict) or set(group) != {"label", "direction", "evidence"}:
+        if not isinstance(group, dict) or set(group) != {"label", "sector_codes", "direction", "evidence"}:
             raise ValueError("영향 대상에는 label, direction, evidence가 필요합니다.")
         if not isinstance(group["label"], str) or not group["label"].strip():
             raise ValueError("영향 대상 이름이 비어 있습니다.")
+        sector_codes = group["sector_codes"]
+        if not isinstance(sector_codes, list) or any(
+            not isinstance(code, str) or code not in SECTOR_CODES
+            for code in sector_codes
+        ):
+            raise ValueError("Invalid sector_codes")
+
         if group["direction"] not in ("규제강화", "규제완화", "지원", "불명"):
             raise ValueError("direction 값이 올바르지 않습니다.")
         if not isinstance(group["evidence"], str):
             raise ValueError("evidence는 문자열이어야 합니다.")
 
         quote = " ".join(group["evidence"].split())
-        if quote and quote in source:
+        if len(quote) >= 10 and quote in source:
             kept.append(group)
 
     result["affected_groups"] = kept
