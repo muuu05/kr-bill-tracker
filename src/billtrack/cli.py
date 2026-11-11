@@ -27,7 +27,8 @@ from .client import (
 from .config import Settings
 from .crawler import Crawler, RunReport
 from .db import init_db, make_engine, make_session_factory
-from .models import Alert, Bill, Event, SyncRun, Watchlist
+from .models import Alert, Bill, Event, SyncRun, Watchlist, utcnow
+from .ops import check_runs, exit_code
 from .scheduler import build_scheduler
 
 log = logging.getLogger("billtrack")
@@ -94,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--mark-delivered", action="store_true", help="출력한 알림을 전달 완료로 표시")
 
     sub.add_parser("stats", help="DB 현황")
+    sub.add_parser("health", help="정기 실행 점검(멈춤·실패 감지, 문제 있으면 종료 코드 1)")
     return parser
 
 
@@ -217,6 +219,18 @@ def cmd_stats(sf: Any) -> int:
     return 0
 
 
+def cmd_health(sf: Any) -> int:
+    with sf() as session:
+        runs = session.scalars(select(SyncRun).order_by(SyncRun.id.desc()).limit(200)).all()
+        findings = check_runs(runs, utcnow())
+    mark = {"error": "[오류]", "warning": "[경고]", "info": "[정상]"}
+    for f in findings:
+        print(f"{mark[f.level]} {f.message}")
+    code = exit_code(findings)
+    print("점검 결과: " + ("문제 없음" if code == 0 else "확인 필요"))
+    return code
+
+
 def cmd_watch(args: argparse.Namespace, sf: Any) -> int:
     if args.watch_command == "add":
         watchlist = alerts.add_watchlist(
@@ -311,6 +325,8 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
                 return 0
             if args.command == "stats":
                 return cmd_stats(sf)
+            if args.command == "health":
+                return cmd_health(sf)
             if args.command == "watch":
                 return cmd_watch(args, sf)
             if args.command == "digest":
