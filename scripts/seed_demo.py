@@ -7,7 +7,7 @@ tests/fixtures/real 의 **실제 ALLBILLV2 응답 표본**(제22대 5건, 제21�
 (normalize → Crawler._ingest_page)로 넣는다. 합성 데이터를 섞지 않는다.
 전체 데이터로 보려면 D-02 로 수집한 DB 를 DATABASE_URL 로 지정하면 된다.
 
-데모 워치리스트 하나(키워드 '농수산물')를 함께 만들어 알림 화면이 비지 않게 한다.
+데모 워치리스트 하나(키워드 '농수산물')와 가상 기업 프로필 2개(시연용, 실제 기업 아님)를 함께 만든다.
 """
 
 from __future__ import annotations
@@ -20,6 +20,24 @@ from billtrack import alerts
 from billtrack.config import Settings
 from billtrack.crawler import Crawler, SyncStats
 from billtrack.db import init_db, make_engine, make_session_factory
+from billtrack.models import Company
+
+DEMO_COMPANIES = (  # 가상 기업(시연용). 실제 기업이 아니다.
+    {
+        "name": "가상 AI SaaS 스타트업",
+        "sectors": ["TECH"],
+        "keywords": ["인공지능", "개인정보", "클라우드"],
+        "exclude_keywords": ["방송"],
+        "note": "가상 기업(시연용) · 직원 30명",
+    },
+    {
+        "name": "가상 온라인 쇼핑몰",
+        "sectors": ["TECH", "OTHER"],
+        "keywords": ["전자상거래", "광고", "입점"],
+        "exclude_keywords": [],
+        "note": "가상 기업(시연용)",
+    },
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "real"
@@ -47,6 +65,11 @@ def seed(database_url: str) -> dict[str, int]:
     except ValueError:
         pass  # 이미 있음
     counts["alerts"] = alerts.process_events(sf)
+    with sf.begin() as session:
+        for c in DEMO_COMPANIES:
+            if not session.query(Company).filter_by(name=c["name"]).first():
+                session.add(Company(**c))
+                counts["companies"] = counts.get("companies", 0) + 1
     engine.dispose()
     return counts
 

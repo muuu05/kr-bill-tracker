@@ -24,7 +24,11 @@ from sqlalchemy.orm import Session, sessionmaker
 from . import alerts as alert_rules
 from .config import Settings
 from .db import init_db, make_engine, make_session_factory
-from .models import Alert, Bill, BillVersion, Event, Watchlist
+from .impact import Impact, analyze, relevance
+from .models import Alert, Bill, BillVersion, Company, Event, Watchlist
+from .sectors import SECTOR_CODES, LawDictionary, load_dictionary
+
+DICTIONARY_PATH = "dictionaries/law_sector.csv"  # A-10 에서 사람이 검토해 확정한 사전(없으면 시작값만 사용)
 
 SOURCE = "열린국회정보 Open API (https://open.assembly.go.kr)"
 
@@ -134,6 +138,42 @@ class AlertOut(BaseModel):
     delivered_at: datetime | None
 
 
+class CompanyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    sectors: list[str] = Field(default_factory=list, description="업종 코드(SECTOR_CODES)")
+    keywords: list[str] = Field(default_factory=list)
+    exclude_keywords: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
+class CompanyOut(CompanyIn):
+    id: int
+
+
+class SectorCount(BaseModel):
+    code: str
+    label: str
+    bills: int
+    urgent: int = Field(description="시급도 0.6 이상(소관위 처리 이후)")
+
+
+class CompanyImpact(BaseModel):
+    bill: BillSummary
+    group: str = Field(description="우리 업종 | 모든 기업 공통")
+    relevance: float
+    priority: float = Field(description="관련도 × 시급도")
+    reasons: list[str]
+    impact: dict[str, Any]
+
+
+class CompanyImpactPage(BaseModel):
+    company: CompanyOut
+    total: int
+    items: list[CompanyImpact]
+    source: str = SOURCE
+    disclaimer: str = Impact.__dataclass_fields__["disclaimer"].default
+
+
 # ----------------------------------------------------------------------------- 변환 도우미
 def _stage(bill: Bill) -> str | None:
     raw = bill.raw or {}
@@ -207,7 +247,25 @@ def _watchlist_out(session: Session, w: Watchlist) -> WatchlistOut:
 
 
 # ----------------------------------------------------------------------------- 앱
-def create_app(session_factory: sessionmaker[Session]) -> FastAPI:
+def _company_out(c: Company) -> CompanyOut:
+    return CompanyOut(
+        id=c.id,
+        name=c.name,
+        sectors=c.sectors or [],
+        keywords=c.keywords or [],
+        exclude_keywords=c.exclude_keywords or [],
+        note=c.note,
+    )
+
+
+def _impact_of(bill: Bill, dictionary: LawDictionary) -> Impact:
+    return analyze(bill.bill_id, bill.name, bill.committee, bill.raw, bill.summary_text, dictionary)
+
+
+def create_app(
+    session_factory: sessionmaker[Session], dictionary: LawDictionary | None = None
+) -> FastAPI:
+    dictionary = dictionary if dictionary is not None else load_dictionary()
     app = FastAPI(
         title="kr-bill-tracker API",
         version="0.1.0",
@@ -357,6 +415,106 @@ def create_app(session_factory: sessionmaker[Session]) -> FastAPI:
                 for a, w, b, e in rows
             ]
 
+
+    # ------------------------------------------------------------- 영향 분석 v0 (A-11 초안 · D-11 · D-12)
+    # 결과를 저장하지 않고 요청 때 계산한다(베타). 저장·매일 재계산은 D-11 후속에서.
+    @app.get("/bills/{bill_id}/impact")
+    def bill_impact(bill_id: str) -> dict[str, Any]:
+        with session_factory() as session:
+            bill = session.get(Bill, bill_id)
+            if bill is None:
+                raise HTTPException(404, "법안을 찾을 수 없습니다")
+            return {**_impact_of(bill, dictionary).to_dict(), "source": SOURCE}
+
+    @app.get("/sectors", response_model=list[SectorCount])
+    def sectors(era: str | None = Query(None, description="예: 제22대")) -> list[SectorCount]:
+        counts: dict[str, list[int]] = {code: [0, 0] for code in SECTOR_CODES}
+        stmt = select(Bill)
+        if era:
+            stmt = stmt.where(Bill.era == era)
+        with session_factory() as session:
+            for bill in session.scalars(stmt):
+                imp = _impact_of(bill, dictionary)
+                for s in imp.sectors:
+                    counts[s.code][0] += 1
+                    counts[s.code][1] += imp.urgency["score"] >= 0.6
+        return [
+            SectorCount(code=c, label=SECTOR_CODES[c], bills=n, urgent=u)
+            for c, (n, u) in counts.items()
+            if n
+        ]
+
+    @app.get("/companies", response_model=list[CompanyOut])
+    def list_companies() -> list[CompanyOut]:
+        with session_factory() as session:
+            return [_company_out(c) for c in session.scalars(select(Company).order_by(Company.id))]
+
+    @app.post("/companies", response_model=CompanyOut, status_code=201)
+    def create_company(body: CompanyIn) -> CompanyOut:
+        bad = [c for c in body.sectors if c not in SECTOR_CODES]
+        if bad:
+            raise HTTPException(422, f"알 수 없는 업종 코드: {bad}")
+        with session_factory.begin() as session:
+            if session.scalar(select(Company).where(Company.name == body.name.strip())):
+                raise HTTPException(422, "같은 이름의 기업 프로필이 있습니다")
+            c = Company(
+                name=body.name.strip(),
+                sectors=body.sectors,
+                keywords=_clean(body.keywords),
+                exclude_keywords=_clean(body.exclude_keywords),
+                note=body.note,
+            )
+            session.add(c)
+            session.flush()
+            return _company_out(c)
+
+    @app.delete("/companies/{company_id}", status_code=204)
+    def delete_company(company_id: int) -> None:
+        with session_factory.begin() as session:
+            c = session.get(Company, company_id)
+            if c is None:
+                raise HTTPException(404, "기업 프로필을 찾을 수 없습니다")
+            session.delete(c)
+
+    @app.get("/companies/{company_id}/impacts", response_model=CompanyImpactPage)
+    def company_impacts(
+        company_id: int,
+        era: str | None = Query(None, description="예: 제22대"),
+        include_ended: bool = Query(False, description="폐기·철회·부결된 법안도 포함"),
+        limit: int = Query(30, ge=1, le=200),
+    ) -> CompanyImpactPage:
+        with session_factory() as session:
+            c = session.get(Company, company_id)
+            if c is None:
+                raise HTTPException(404, "기업 프로필을 찾을 수 없습니다")
+            company = _company_out(c)
+            stmt = select(Bill)
+            if era:
+                stmt = stmt.where(Bill.era == era)
+            found: list[CompanyImpact] = []
+            for bill in session.scalars(stmt):
+                text = f"{bill.name or ''} {bill.summary_text or ''}"
+                if any(x in (bill.name or "") for x in company.exclude_keywords):
+                    continue
+                imp = _impact_of(bill, dictionary)
+                if not include_ended and imp.urgency["stage"].startswith("종료"):
+                    continue
+                rel, reasons = relevance(imp, company.sectors, company.keywords, text)
+                if rel < 0.3:
+                    continue
+                found.append(
+                    CompanyImpact(
+                        bill=to_summary(bill),
+                        group="모든 기업 공통" if imp.common_law and not imp.score_for(company.sectors) else "우리 업종",
+                        relevance=rel,
+                        priority=round(rel * imp.urgency["score"], 3),
+                        reasons=reasons,
+                        impact=imp.to_dict(),
+                    )
+                )
+        found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
+        return CompanyImpactPage(company=company, total=len(found), items=found[:limit])
+
     return app
 
 
@@ -369,4 +527,4 @@ def create_app_from_env() -> FastAPI:
     settings = Settings.from_env()
     engine = make_engine(settings.database_url)
     init_db(engine)
-    return create_app(make_session_factory(engine))
+    return create_app(make_session_factory(engine), load_dictionary(DICTIONARY_PATH))
