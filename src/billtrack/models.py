@@ -4,6 +4,7 @@
   1) 원본  : bills.raw / bill_versions.raw  — 응답 행을 그대로 보존(공백 정리만 적용)
   2) 정규화: bills 의 핵심 컬럼             — normalize.py 의 매핑으로 채움
   3) 활용  : events / watchlists / alerts   — 변화 감지와 B2B 워치리스트 알림
+             companies                   — 기업 프로필(업종·키워드)과 영향 분석
 """
 
 from __future__ import annotations
@@ -104,6 +105,20 @@ class Watchlist(Base):
     exclude_keywords: Mapped[list[str]] = mapped_column(JSON, default=list)
     committees: Mapped[list[str]] = mapped_column(JSON, default=list)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Company(Base):
+    """기업 프로필(작업 D-12): 업종 코드 + 관심 키워드 + 제외어. 영향 보드(V-07)의 기준."""
+
+    __tablename__ = "companies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    sectors: Mapped[list[str]] = mapped_column(JSON, default=list)  # sectors.SECTOR_CODES
+    keywords: Mapped[list[str]] = mapped_column(JSON, default=list)
+    exclude_keywords: Mapped[list[str]] = mapped_column(JSON, default=list)
+    note: Mapped[str | None] = mapped_column(Text)  # 예: "가상 기업(시연용)"
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

@@ -109,3 +109,53 @@ def test_watchlist_crud_and_alerts(client, sf):
     assert client.delete(f"/watchlists/{wl['id']}").status_code == 204
     assert client.get("/watchlists").json() == []
     assert client.delete(f"/watchlists/{wl['id']}").status_code == 404
+
+
+# ----------------------------------------------------------------------------- 영향 분석 v0 (D-11·D-12)
+def test_bill_impact_endpoint(client):
+    body = client.get(f"/bills/{BILL_22}/impact").json()
+    assert body["law_name"] == "조세특례제한법"
+    assert body["common_law"] == "TAX"
+    assert "법률 자문이 아닙니다" in body["disclaimer"]
+    assert client.get("/bills/NOPE/impact").status_code == 404
+
+
+def test_sectors_counts_only_present_codes(client):
+    rows = client.get("/sectors").json()
+    codes = {r["code"] for r in rows}
+    assert "AGRICULTURE" in codes and all(r["bills"] > 0 for r in rows)
+
+
+def test_company_crud_and_impacts(client):
+    bad = client.post("/companies", json={"name": "X", "sectors": ["NOPE"]})
+    assert bad.status_code == 422
+
+    made = client.post(
+        "/companies",
+        json={
+            "name": "가상 농산물 유통사",
+            "sectors": ["AGRICULTURE"],
+            "keywords": ["유통"],
+            "note": "가상 기업(시연용)",
+        },
+    )
+    assert made.status_code == 201
+    cid = made.json()["id"]
+    assert client.post("/companies", json={"name": "가상 농산물 유통사"}).status_code == 422
+    assert [c["name"] for c in client.get("/companies").json()] == ["가상 농산물 유통사"]
+
+    page = client.get(f"/companies/{cid}/impacts").json()
+    names = [i["bill"]["name"] for i in page["items"]]
+    # 제22대 농수산물 법안(접수) + 모든 기업 공통인 조세특례제한법. 임기만료폐기된 제21대 대안은 기본 제외
+    assert "농수산물 유통 및 가격안정에 관한 법률 일부개정법률안" in names
+    assert "조세특례제한법 일부개정법률안" in names
+    assert all("(대안)" not in n for n in names)
+    groups = {i["bill"]["name"]: i["group"] for i in page["items"]}
+    assert groups["조세특례제한법 일부개정법률안"] == "모든 기업 공통"
+    assert page["items"] == sorted(page["items"], key=lambda i: i["priority"], reverse=True)
+
+    ended = client.get(f"/companies/{cid}/impacts", params={"include_ended": True}).json()
+    assert ended["total"] > page["total"]
+
+    assert client.delete(f"/companies/{cid}").status_code == 204
+    assert client.get(f"/companies/{cid}/impacts").status_code == 404
