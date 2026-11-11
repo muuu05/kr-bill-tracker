@@ -39,7 +39,8 @@ def _python_files() -> list[Path]:
 
 
 def _imports(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    # utf-8-sig: 윈도우 편집기가 붙이는 BOM(U+FEFF)을 벗긴다. 파이썬은 BOM 이 있어도 실행되지만 ast.parse 는 실패한다.
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
