@@ -255,11 +255,6 @@ class Crawler:
                     Bill.id_prefix.not_in(self.settings.exclude_id_prefixes),
                 )
             )
-        if self.settings.mvp_committee:
-            # 접수 직후에는 소관위원회가 비어 있으므로 NULL 도 함께 대상으로 삼는다
-            stmt = stmt.where(
-                or_(Bill.committee == self.settings.mvp_committee, Bill.committee.is_(None))
-            )
         stmt = stmt.order_by(Bill.bill_no.desc()).limit(limit)
         with self.sf() as session:
             targets = session.execute(stmt).all()

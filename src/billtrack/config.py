@@ -85,7 +85,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        # MVP_COMMITTEE 를 '빈 값'으로 두면 None(위원회 단계 생략). 환경변수가 아예 없으면 기본값.
+        # MVP_COMMITTEE가 비어 있으면 None, 미설정 시 기본값 사용. 제안이유 수집에는 적용하지 않음.
         committee_set = "MVP_COMMITTEE" in os.environ
         committee = _get("MVP_COMMITTEE")
         return cls(
