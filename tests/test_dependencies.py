@@ -57,7 +57,12 @@ def _declared() -> set[str]:
 
 def _third_party_usage() -> dict[str, list[str]]:
     stdlib = set(sys.stdlib_module_names)
-    local = LOCAL | {p.stem for p in _python_files()}
+    # 저장소 안의 모듈·폴더 이름(scripts, dashboard 등)은 외부 라이브러리가 아님
+    local = (
+        LOCAL
+        | {p.stem for p in _python_files()}
+        | {p.name for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")}
+    )
     used: dict[str, list[str]] = {}
     for path in _python_files():
         for name in _imports(path):
