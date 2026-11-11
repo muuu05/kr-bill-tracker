@@ -1,4 +1,4 @@
-"""A-02: Build a committee-diverse candidate pool for human annotation."""
+﻿"""A-02: Build a committee-diverse candidate pool for human annotation."""
 
 import csv
 import random
@@ -21,6 +21,29 @@ TECH_KEYWORDS = (
     "반도체", "플랫폼", "인터넷", "방송통신",
 )
 
+SPECIAL_COMMITTEE = "\uD2B9\uBCC4\uC704\uC6D0\uD68C"
+PLENARY = "\uBCF8\uD68C\uC758"
+
+COMMITTEE_RENAMES = {
+    "\uAE30\uD68D\uC7AC\uC815\uC704\uC6D0\uD68C": "\uC7AC\uC815\uACBD\uC81C\uAE30\uD68D\uC704\uC6D0\uD68C",
+    "\uD658\uACBD\uB178\uB3D9\uC704\uC6D0\uD68C": "\uAE30\uD6C4\uC5D0\uB108\uC9C0\uD658\uACBD\uB178\uB3D9\uC704\uC6D0\uD68C",
+    "\uC5EC\uC131\uAC00\uC871\uC704\uC6D0\uD68C": "\uC131\uD3C9\uB4F1\uAC00\uC871\uC704\uC6D0\uD68C",
+}
+
+
+def normalize_committee(name):
+    return COMMITTEE_RENAMES.get(name or "", name or "UNASSIGNED")
+
+
+def is_eligible_committee(name):
+    return (
+        not name
+        or (
+            SPECIAL_COMMITTEE not in name
+            and name != PLENARY
+        )
+    )
+
 
 def select_candidates(rows, sample_size=SAMPLE_SIZE, tech_min=TECH_MIN):
     rng = random.Random(SEED)
@@ -28,7 +51,11 @@ def select_candidates(rows, sample_size=SAMPLE_SIZE, tech_min=TECH_MIN):
 
     for row in rows:
         bill_id, bill_no, name, committee, summary_text = row
-        committee = committee or "UNASSIGNED"
+
+        if not is_eligible_committee(committee):
+            continue
+
+        committee = normalize_committee(committee)
         tech_candidate = any(word in (name or "") for word in TECH_KEYWORDS)
         groups[committee].append(
             (bill_id, bill_no, name, committee, summary_text, tech_candidate)

@@ -6,7 +6,11 @@ import sqlite3
 from collections import Counter
 from pathlib import Path
 
-from scripts.build_a02_dataset import TECH_KEYWORDS
+from scripts.build_a02_dataset import (
+    TECH_KEYWORDS,
+    is_eligible_committee,
+    normalize_committee,
+)
 
 SOURCE = Path("labels/a02_collection_candidates.csv")
 OUTPUT = Path("labels/a02_candidates.csv")
@@ -38,6 +42,13 @@ def main():
             )
         ]
 
+    available = [
+        row for row in available
+        if is_eligible_committee(row["committee"])
+    ]
+
+    for row in available:
+        row["committee"] = normalize_committee(row["committee"])
     by_id = {row["bill_id"]: row for row in available}
 
     retained = [
@@ -96,6 +107,8 @@ def main():
 
     if sum(is_tech(row) for row in selected) < TECH_MIN:
         raise RuntimeError("TECH quota not satisfied")
+    if any(not is_eligible_committee(row["committee"]) for row in selected):
+        raise RuntimeError("Ineligible committee found")
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
