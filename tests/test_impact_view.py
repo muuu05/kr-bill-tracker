@@ -103,3 +103,46 @@ def test_sector_rows_order_and_highlight():
 def test_evidence_lines_dedupes():
     it = {"reasons": ["업종 일치 0.90", "a"], "impact": {"explanation": ["a", "b"]}}
     assert evidence_lines(it) == ["업종 일치 0.90", "a", "b"]
+
+
+def test_sentence_uses_company_sector_not_first_sector():
+    # 법안 업종이 FINANCE(높음), TECH(낮음) 순이어도 TECH 기업에는 TECH 로 말한다
+    item = {
+        "group": "우리 업종",
+        "relevance": 0.8,
+        "reasons": ["업종 일치 0.30"],
+        "impact": {
+            "law_name": "전자금융거래법",
+            "amend_type": "일부개정",
+            "sectors": [
+                {"code": "FINANCE", "label": "금융·보험", "score": 0.9},
+                {"code": "TECH", "label": "정보통신·AI", "score": 0.3},
+            ],
+            "urgency": {"score": 0.3, "stage": "접수"},
+            "direction": {"value": "불명", "basis": "none"},
+        },
+    }
+    s = plain_sentence(item, "가상 AI SaaS 스타트업", ["TECH"])
+    assert "업종(정보통신·AI)" in s and "금융·보험" not in s
+    # 기업 업종을 주지 않으면 예전처럼 첫 업종
+    assert "업종(금융·보험)" in plain_sentence(item)
+
+
+def test_sentence_for_keyword_only_match():
+    item = {
+        "group": "우리 업종",
+        "relevance": 0.3,
+        "reasons": ["키워드: 개인정보"],
+        "impact": {
+            "law_name": "의료법",
+            "amend_type": "일부개정",
+            "sectors": [{"code": "HEALTH", "label": "의료·보건·제약", "score": 0.9}],
+            "urgency": {"score": 0.3, "stage": "접수"},
+            "direction": {"value": "불명", "basis": "none"},
+        },
+    }
+    s = plain_sentence(item, "가상 AI SaaS 스타트업", ["TECH"])
+    assert (
+        "가상 AI SaaS 스타트업이 등록한 키워드(개인정보)가 들어 있어 관련될 가능성이 낮습니다." in s
+    )
+    assert "의료" not in s.split("법안입니다.")[1]
