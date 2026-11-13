@@ -64,23 +64,30 @@ TF-IDF와 코사인 유사도를 활용해 입법 목적이 유사한 법안들�
 
 현재 저장된 처리결과만으로는 어떤 특정 법안이 어느 대안에 공식적으로 반영되었는지 확정할 수 없다. 텍스트 기반 유사 법안군과 공식 대안반영 관계는 별도로 취급한다.
 
-## 5. 사람 검토를 통한 평가
+## 5. Human review evaluation
 
-- 검토 파일: `outputs/a06/human_review_balanced.csv`
-- 검토 표본: 14쌍
-- 포함 군집: 5개
-- 현재 검토 완료: 0쌍
-- 현재 표본 정밀도: 산출 불가
+- Review file: `outputs/a06/human_review_final20.csv`
+- Reviewed pairs: 20
+- Positive pairs: 20
+- Negative pairs: 0
+- Sample precision: 100.00%
+- Official merger verification: not evaluated
 
-검토자는 각 법안 쌍의 입법 목적이 유사하면 `1`, 유사하지 않으면 `0`, 미검토 상태면 빈칸으로 기록한다.
+The 20 reviewed pairs share the same legislative purpose according to
+their collected proposal summaries.
 
-검토 후 다음 명령어로 표본 정밀도를 계산한다.
+Review groups:
+- C001 and C002: plain-language legal terminology reform
+- C003: science institute technology transfer and startup rules
+- C004: public employee harassment protection
+- C005: criminal justice system reform
 
-```powershell
-py scripts/evaluate_a06.py
-```
+The first 14 pairs were selected across five clusters.
+The additional six pairs were selected from C001.
 
-이 값은 검토된 **군집 내부 법안 쌍의 표본 정밀도**이며, 전체 법안에 대한 정확도나 재현율을 뜻하지 않는다. 표본은 군집별로 분산 추출했으나 전체 예측 양성 쌍의 단순 무작위 표본은 아니다.
+This is a non-random within-cluster sample. The observed 100% precision
+must not be interpreted as overall clustering accuracy or recall.
+Textual similarity does not prove official bill merger relationships.
 
 ## 6. 한계 및 후속 과제
 

@@ -1,15 +1,15 @@
 ﻿cluster_id,bill_id_1,bill_name_1,bill_id_2,bill_name_2,same_legislative_purpose_1_or_0,official_merger_verified_1_or_0,reviewer_notes
-C001,PRC_9956D4447F3D463887023CAED0DFF2,감사원법 일부개정법률안,PRC_F451FF1C9C274C7D83C567FB887683,범죄피해자 보호법 일부개정법률안,,,
-C001,PRC_22852AAAFC6F47C58DF6D546961A5B,대통령 등의 경호에 관한 법률 일부개정법률안,PRC_3BFC59939DC541AAA31275235CD16D,입목에 관한 법률 일부개정법률안,,,
-C001,PRC_02D8F547F54C4B18AF58A803B1E5B1,아동학대범죄의 처벌 등에 관한 특례법 일부개정법률안,PRC_809FF28E67F74413AAD3D5FED69791,군사법원법 일부개정법률안,,,
-C001,PRC_C85107D1C0034C0FA3C9D938ED4E34,재한외국인 처우 기본법 일부개정법률안,PRC_D8536194F3AA49F6AE9E549EAB1C14,공증인법 일부개정법률안,,,
-C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_FCE201CFA2534B39BCA242A4327836,정부법무공단법 일부개정법률안,,,
-C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_BAE2B2C93BCF4E7AAAB0F2380C0604,전자장치 부착 등에 관한 법률 일부개정법률안,,,
-C002,PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,PRC_FCE201CFA2534B39BCA242A4327836,정부법무공단법 일부개정법률안,,,
-C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,,,
-C003,PRC_U2I6R0O5H0W6E1E3W3F1D1C5R7C9G4,울산과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),,,
-C003,PRC_G2G6R0O5Q0C6T1P3N3V0A2H9T2F6F7,대구경북과학기술원법 일부개정법률안(대안),PRC_M2U6F0R5R0T6P1O3L2E9C3Y3U4P9L3,광주과학기술원법 일부개정법률안(대안),,,
-C003,PRC_M2U6F0R5R0T6P1O3L2E9C3Y3U4P9L3,광주과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),,,
-C003,PRC_G2G6R0O5Q0C6T1P3N3V0A2H9T2F6F7,대구경북과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),,,
-C004,PRC_E2F6D0E9C2C2L1J9J3H2J2H7H0P6P9,국가공무원법 일부개정법률안,PRC_R2P6Q0M9K2L2J1J9I3J1Q4R2Q3O9O0,지방공무원법 일부개정법률안,,,
-C005,PRC_L2J6K0I9J0H8P1Q7O5O0N3O8M3U0U7,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,PRC_L2L6K0K9J1J0H1Q6Q0O2P5O1O1M2N5,제9회 전국동시지방선거 투표용지 부족 사태 등 국민참정권 침해 의혹 진상규명을 위한 특별검사의 임명 등에 관한 법률 일부개정법률안,,,
+C001,PRC_9956D4447F3D463887023CAED0DFF2,감사원법 일부개정법률안,PRC_F451FF1C9C274C7D83C567FB887683,범죄피해자 보호법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C001,PRC_22852AAAFC6F47C58DF6D546961A5B,대통령 등의 경호에 관한 법률 일부개정법률안,PRC_3BFC59939DC541AAA31275235CD16D,입목에 관한 법률 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C001,PRC_02D8F547F54C4B18AF58A803B1E5B1,아동학대범죄의 처벌 등에 관한 특례법 일부개정법률안,PRC_809FF28E67F74413AAD3D5FED69791,군사법원법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C001,PRC_C85107D1C0034C0FA3C9D938ED4E34,재한외국인 처우 기본법 일부개정법률안,PRC_D8536194F3AA49F6AE9E549EAB1C14,공증인법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_FCE201CFA2534B39BCA242A4327836,정부법무공단법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_BAE2B2C93BCF4E7AAAB0F2380C0604,전자장치 부착 등에 관한 법률 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C002,PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,PRC_FCE201CFA2534B39BCA242A4327836,정부법무공단법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C002,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,1,,Same purpose: plain-language legal terminology
+C003,PRC_U2I6R0O5H0W6E1E3W3F1D1C5R7C9G4,울산과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),1,,Same purpose: science institute technology transfer rules
+C003,PRC_G2G6R0O5Q0C6T1P3N3V0A2H9T2F6F7,대구경북과학기술원법 일부개정법률안(대안),PRC_M2U6F0R5R0T6P1O3L2E9C3Y3U4P9L3,광주과학기술원법 일부개정법률안(대안),1,,Same purpose: science institute technology transfer rules
+C003,PRC_M2U6F0R5R0T6P1O3L2E9C3Y3U4P9L3,광주과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),1,,Same purpose: science institute technology transfer rules
+C003,PRC_G2G6R0O5Q0C6T1P3N3V0A2H9T2F6F7,대구경북과학기술원법 일부개정법률안(대안),PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),1,,Same purpose: science institute technology transfer rules
+C004,PRC_E2F6D0E9C2C2L1J9J3H2J2H7H0P6P9,국가공무원법 일부개정법률안,PRC_R2P6Q0M9K2L2J1J9I3J1Q4R2Q3O9O0,지방공무원법 일부개정법률안,1,,Same purpose: public employee harassment protection
+C005,PRC_L2J6K0I9J0H8P1Q7O5O0N3O8M3U0U7,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,PRC_L2L6K0K9J1J0H1Q6Q0O2P5O1O1M2N5,제9회 전국동시지방선거 투표용지 부족 사태 등 국민참정권 침해 의혹 진상규명을 위한 특별검사의 임명 등에 관한 법률 일부개정법률안,1,,Same purpose: criminal justice system reform
