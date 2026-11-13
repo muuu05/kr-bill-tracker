@@ -1,65 +1,154 @@
-import os
-import sqlite3
 
-import requests
-from dotenv import load_dotenv
+"""D-05: 진행 중 입법예고 수집기."""
 
-load_dotenv()
-API_KEY = os.getenv("ASSEMBLY_API_KEY")
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Column,
+    Date,
+    DateTime,
+    MetaData,
+    String,
+    Table,
+    Text,
+    insert,
+    select,
+    update,
+)
+
+from billtrack.client import AssemblyClient
+from billtrack.config import Settings
+from billtrack.db import make_engine
+from billtrack.normalize import clean_value, parse_date
+
+SERVICE = "nknalejkafmvgzmpt"
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
+
+metadata = MetaData()
+
+notices = Table(
+    "legislative_notices",
+    metadata,
+    Column("bill_id", String(64), primary_key=True),
+    Column("bill_no", String(32), index=True),
+    Column("title", Text, nullable=False),
+    Column("age", String(32)),
+    Column("proposer_kind_cd", String(32)),
+    Column("committee", String(120)),
+    Column("committee_id", String(32)),
+    Column("end_date", Date, index=True),
+    Column("link", Text),
+    Column("proposer", Text),
+    Column("raw", JSON),
+    Column("created_at", DateTime, nullable=False),
+    Column("updated_at", DateTime, nullable=False),
+)
 
 
-def init_db():
-    conn = sqlite3.connect("bill_tracker.db")
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS legislative_notices (
-            bill_id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            committee TEXT,
-            end_date TEXT,
-            link TEXT
-        )
-    """)
-    conn.commit()
-    conn.close()
+def normalize_notice(row: dict[str, Any]) -> dict[str, Any] | None:
+    """실제 API 응답을 DB 컬럼으로 변환한다."""
+
+    row = {key: clean_value(value) for key, value in row.items()}
+
+    bill_id = row.get("BILL_ID")
+    title = row.get("BILL_NAME")
+
+    if not bill_id or not title:
+        return None
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    return {
+        "bill_id": str(bill_id),
+        "bill_no": row.get("BILL_NO"),
+        "title": str(title),
+        "age": row.get("AGE"),
+        "proposer_kind_cd": row.get("PROPOSER_KIND_CD"),
+        "committee": row.get("CURR_COMMITTEE"),
+        "committee_id": row.get("CURR_COMMITTEE_ID"),
+        "end_date": parse_date(row.get("NOTI_ED_DT")),
+        "link": row.get("LINK_URL"),
+        "proposer": row.get("PROPOSER"),
+        "raw": row,
+        "created_at": now,
+        "updated_at": now,
+    }
 
 
-def fetch_and_save():
-    if not API_KEY:
-        print("⚠️ ASSEMBLY_API_KEY가 설정되지 않아 데이터 수집을 스킵합니다.")
-        return
+def fetch_and_save() -> int:
+    settings = Settings.from_env()
 
-    url = f"https://open.assembly.go.kr/portal/openapi/nknalejkafmvgzmpt?KEY={API_KEY}&Type=json&pIndex=1&pSize=50"
+    if not settings.has_key:
+        log.warning("ASSEMBLY_API_KEY가 없어 수집을 중단합니다.")
+        return 0
+
+    engine = make_engine(settings.database_url)
+    inserted = 0
+    updated = 0
+    skipped = 0
+
     try:
-        res = requests.get(url, timeout=10).json()
-        rows = res.get("nknalejkafmvgzmpt", [{}, {"row": []}])[1].get("row", [])
+        # 기존 프로젝트 DB에 D-05 전용 테이블만 생성
+        metadata.create_all(engine, tables=[notices])
 
-        conn = sqlite3.connect("bill_tracker.db")
-        cursor = conn.cursor()
+        with AssemblyClient(settings) as client:
+            with engine.begin() as conn:
+                for row in client.iter_rows(
+                    SERVICE,
+                    page_size=settings.page_size,
+                ):
+                    item = normalize_notice(row)
 
-        for item in rows:
-            cursor.execute(
-                """
-                INSERT OR REPLACE INTO legislative_notices 
-                (bill_id, title, committee, end_date, link)
-                VALUES (?, ?, ?, ?, ?)
-            """,
-                (
-                    item.get("BILL_NO"),
-                    item.get("BILL_NAME"),
-                    item.get("COMMITTEE"),
-                    item.get("NOTI_END_DT"),
-                    item.get("LINK_URL"),
-                ),
-            )
+                    if item is None:
+                        skipped += 1
+                        continue
 
-        conn.commit()
-        conn.close()
-        print(f"✅ 수집 완료: 입법예고 데이터 {len(rows)}건이 DB에 저장되었습니다.")
-    except Exception as e:
-        print(f"❌ 데이터 수집 중 오류 발생: {e}")
+                    existing = conn.execute(
+                        select(notices.c.bill_id).where(
+                            notices.c.bill_id == item["bill_id"]
+                        )
+                    ).first()
+
+                    if existing:
+                        values = {
+                            key: value
+                            for key, value in item.items()
+                            if key not in ("bill_id", "created_at")
+                        }
+                        conn.execute(
+                            update(notices)
+                            .where(notices.c.bill_id == item["bill_id"])
+                            .values(**values)
+                        )
+                        updated += 1
+                    else:
+                        conn.execute(insert(notices).values(**item))
+                        inserted += 1
+
+        log.info(
+            "D-05 수집 완료: 신규 %d건, 갱신 %d건, 제외 %d건",
+            inserted,
+            updated,
+            skipped,
+        )
+
+        return inserted + updated
+
+    except Exception as exc:
+        # 예외 메시지나 요청 URL을 출력하지 않는다.
+        log.error("D-05 수집 실패: %s", type(exc).__name__)
+        raise
+
+    finally:
+        engine.dispose()
 
 
 if __name__ == "__main__":
-    init_db()
     fetch_and_save()
