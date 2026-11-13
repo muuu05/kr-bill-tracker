@@ -1,8 +1,8 @@
 import json
 
-SECTOR_CODES = frozenset(
-    'FINANCE HEALTH TECH ENERGY MANUFACTURING TRANSPORT CONSTRUCTION AGRICULTURE EDUCATION TOURISM LABOR PUBLIC WELFARE OTHER'.split()
-)
+from .sectors import SECTOR_CODES as _ALL_SECTOR_CODES
+
+SECTOR_CODES = frozenset(_ALL_SECTOR_CODES) - {"UNKNOWN"}
 
 
 def validate_ai_output(raw_json: str, summary_text: str) -> tuple[dict, int]:
@@ -35,7 +35,7 @@ def validate_ai_output(raw_json: str, summary_text: str) -> tuple[dict, int]:
     kept = []
     for group in groups:
         if not isinstance(group, dict) or set(group) != {"label", "sector_codes", "direction", "evidence"}:
-            raise ValueError("영향 대상에는 label, direction, evidence가 필요합니다.")
+            raise ValueError("영향 대상에는 label, sector_codes, direction, evidence가 필요합니다.")
         if not isinstance(group["label"], str) or not group["label"].strip():
             raise ValueError("영향 대상 이름이 비어 있습니다.")
         sector_codes = group["sector_codes"]
@@ -43,7 +43,7 @@ def validate_ai_output(raw_json: str, summary_text: str) -> tuple[dict, int]:
             not isinstance(code, str) or code not in SECTOR_CODES
             for code in sector_codes
         ):
-            raise ValueError("Invalid sector_codes")
+            raise ValueError("sector_codes 값이 올바르지 않습니다.")
 
         if group["direction"] not in ("규제강화", "규제완화", "지원", "불명"):
             raise ValueError("direction 값이 올바르지 않습니다.")

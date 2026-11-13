@@ -22,11 +22,11 @@ def read_jsonl(path):
     return records
 
 
-def evaluate(inputs_path, responses_path):
+def evaluate(inputs_path, responses_path, expected=10):
     inputs = read_jsonl(inputs_path)
 
-    if len(inputs) != 10:
-        raise ValueError("Expected exactly 10 validation inputs")
+    if len(inputs) != expected:
+        raise ValueError(f"Expected exactly {expected} validation inputs")
 
     input_map = {str(row["bill_no"]): row for row in inputs}
 
@@ -90,7 +90,7 @@ def evaluate(inputs_path, responses_path):
     print("STATUS: EVALUATED")
     print("TOTAL BILLS:", len(inputs))
     print("TECH BILLS:", sum(
-        row["sample_group"] == "TECH" for row in inputs
+        row.get("sample_group") == "TECH" for row in inputs
     ))
     print("JSON/SCHEMA SUCCESS:", f"{success}/{len(inputs)}")
     print("SUCCESS RATE:", f"{success / len(inputs):.1%}")
@@ -114,8 +114,9 @@ def main():
         type=Path,
         default=Path("docs/evidence/A-01_validation_responses.jsonl"),
     )
+    parser.add_argument("--expected", type=int, default=10)
     args = parser.parse_args()
-    evaluate(args.inputs, args.responses)
+    evaluate(args.inputs, args.responses, expected=args.expected)
 
 
 if __name__ == "__main__":
