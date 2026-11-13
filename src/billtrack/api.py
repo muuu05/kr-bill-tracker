@@ -1,0 +1,530 @@
+"""조회 API (작업 D-07): 대시보드(V-03 법안 타임라인, V-04 워치리스트)가 DB 대신 이 API 를 호출한다.
+
+실행:
+    pip install -e ".[api]"
+    uvicorn --factory billtrack.api:create_app_from_env --port 8000
+    # 문서(자동 생성): http://127.0.0.1:8000/docs
+
+원칙
+  * 읽기 위주. 쓰기는 워치리스트 추가·삭제뿐이다(수집은 CLI/스케줄러 담당).
+  * 응답에는 출처(열린국회정보 Open API)를 함께 싣는다(이용약관 제7조, docs/R-06.md).
+  * 인증키는 이 API 와 무관하다(수집 단계에서만 쓴다). 응답에 키·URL 원문을 싣지 않는다.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from . import alerts as alert_rules
+from .config import Settings
+from .db import init_db, make_engine, make_session_factory
+from .impact import Impact, analyze, relevance
+from .models import Alert, Bill, BillVersion, Company, Event, Watchlist
+from .sectors import SECTOR_CODES, LawDictionary, load_dictionary
+
+DICTIONARY_PATH = "dictionaries/law_sector.csv"  # A-10 에서 사람이 검토해 확정한 사전(없으면 시작값만 사용)
+
+SOURCE = "열린국회정보 Open API (https://open.assembly.go.kr)"
+
+# 법안 진행 단계: (원본 필드, 화면 라벨, 결과 필드)
+# 필드 이름은 tests/fixtures/real 의 실제 ALLBILLV2 응답에서 확인했다.
+# 라벨(회부·상정·처리·의결·이송)은 필드 이름(CMMT·PRSNT·PROC·RSLN·TRSF)과 제21대 표본 값으로 해석한 것으로,
+# 공식 명세서의 필드 설명과 대조가 필요하다(docs/API_NOTES.md).
+STAGES: tuple[tuple[str, str, str | None], ...] = (
+    ("PPSL_DT", "발의·제출", None),
+    ("JRCMIT_CMMT_DT", "소관위 회부", None),
+    ("JRCMIT_PRSNT_DT", "소관위 상정", None),
+    ("JRCMIT_PROC_DT", "소관위 처리", "JRCMIT_PROC_RSLT"),
+    ("LAW_CMMT_DT", "법사위 회부", None),
+    ("LAW_PRSNT_DT", "법사위 상정", None),
+    ("LAW_PROC_DT", "법사위 처리", "LAW_PROC_RSLT"),
+    ("RGS_PRSNT_DT", "본회의 상정", None),
+    ("RGS_RSLN_DT", "본회의 의결", "RGS_CONF_RSLT"),
+    ("GVRN_TRSF_DT", "정부 이송", None),
+    ("PROM_DT", "공포", None),
+)
+
+
+# ----------------------------------------------------------------------------- 응답 모델
+class BillSummary(BaseModel):
+    bill_id: str
+    bill_no: str
+    era: str
+    name: str | None
+    committee: str | None
+    proposer: str | None
+    proposer_kind: str | None
+    proposed_on: date | None
+    proc_result: str | None
+    stage: str | None = Field(description="원본 PROC_STAGE_CD 또는 PASSGUBN")
+    has_summary: bool
+
+
+class BillPage(BaseModel):
+    total: int
+    items: list[BillSummary]
+    source: str = SOURCE
+
+
+class TimelineStep(BaseModel):
+    field: str
+    label: str
+    on: date | None
+    result: str | None
+    done: bool
+
+
+class HistoryItem(BaseModel):
+    at: datetime
+    kind: str
+    label: str
+    changed: dict[str, list[Any]] = Field(default_factory=dict)
+
+
+class BillDetail(BillSummary):
+    link_url: str | None
+    summary_text: str | None
+    steps: list[TimelineStep]
+    history: list[HistoryItem]
+    raw: dict[str, Any]
+    source: str = SOURCE
+
+
+class WatchlistIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    keywords: list[str] = Field(default_factory=list)
+    exclude_keywords: list[str] = Field(default_factory=list)
+    committees: list[str] = Field(default_factory=list)
+
+
+class WatchlistOut(WatchlistIn):
+    id: int
+    active: bool
+    alert_count: int
+
+
+class PreviewIn(BaseModel):
+    keywords: list[str] = Field(default_factory=list)
+    exclude_keywords: list[str] = Field(default_factory=list)
+    committees: list[str] = Field(default_factory=list)
+    limit: int = Field(default=50, ge=1, le=500)
+
+
+class Match(BaseModel):
+    bill: BillSummary
+    reasons: list[str]
+
+
+class PreviewOut(BaseModel):
+    scanned: int
+    matched: int
+    items: list[Match]
+    source: str = SOURCE
+
+
+class AlertOut(BaseModel):
+    id: int
+    watchlist: str
+    bill: BillSummary
+    reason: str
+    event: str
+    created_at: datetime
+    delivered_at: datetime | None
+
+
+class CompanyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    sectors: list[str] = Field(default_factory=list, description="업종 코드(SECTOR_CODES)")
+    keywords: list[str] = Field(default_factory=list)
+    exclude_keywords: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
+class CompanyOut(CompanyIn):
+    id: int
+
+
+class SectorCount(BaseModel):
+    code: str
+    label: str
+    bills: int
+    urgent: int = Field(description="시급도 0.6 이상(소관위 처리 이후)")
+
+
+class CompanyImpact(BaseModel):
+    bill: BillSummary
+    group: str = Field(description="우리 업종 | 모든 기업 공통")
+    relevance: float
+    priority: float = Field(description="관련도 × 시급도")
+    reasons: list[str]
+    impact: dict[str, Any]
+
+
+class CompanyImpactPage(BaseModel):
+    company: CompanyOut
+    total: int
+    items: list[CompanyImpact]
+    source: str = SOURCE
+    disclaimer: str = Impact.__dataclass_fields__["disclaimer"].default
+
+
+# ----------------------------------------------------------------------------- 변환 도우미
+def _stage(bill: Bill) -> str | None:
+    raw = bill.raw or {}
+    return raw.get("PROC_STAGE_CD") or raw.get("PASSGUBN")
+
+
+def to_summary(bill: Bill) -> BillSummary:
+    return BillSummary(
+        bill_id=bill.bill_id,
+        bill_no=bill.bill_no,
+        era=bill.era,
+        name=bill.name,
+        committee=bill.committee,
+        proposer=bill.proposer,
+        proposer_kind=bill.proposer_kind,
+        proposed_on=bill.proposed_on,
+        proc_result=bill.proc_result,
+        stage=_stage(bill),
+        has_summary=bool(bill.summary_text),
+    )
+
+
+def build_steps(raw: dict[str, Any]) -> list[TimelineStep]:
+    """원본 행의 단계별 날짜를 순서대로. 날짜가 없는 단계도 '미도달'로 남겨 진행 위치를 보여 준다."""
+    from .normalize import parse_date
+
+    steps = []
+    for field, label, result_field in STAGES:
+        on = parse_date(raw.get(field))
+        result = raw.get(result_field) if result_field else None
+        steps.append(TimelineStep(field=field, label=label, on=on, result=result, done=on is not None))
+    return steps
+
+
+def build_history(session: Session, bill_id: str) -> list[HistoryItem]:
+    """수집기가 남긴 이벤트(신규·변경·제안이유 확보)를 시간순으로."""
+    events = session.scalars(
+        select(Event).where(Event.bill_id == bill_id).order_by(Event.created_at, Event.id)
+    ).all()
+    items = [
+        HistoryItem(
+            at=e.created_at,
+            kind=e.type,
+            label=alert_rules.EVENT_LABELS.get(e.type, e.type),
+            changed=(e.payload or {}).get("changed", {}) if e.type == "BILL_CHANGED" else {},
+        )
+        for e in events
+    ]
+    if not items:  # 알림 제외 대상(GOV_ 등)은 이벤트가 없으므로 버전 기록으로 대신 보여 준다
+        versions = session.scalars(
+            select(BillVersion).where(BillVersion.bill_id == bill_id).order_by(BillVersion.seen_at)
+        ).all()
+        items = [
+            HistoryItem(at=v.seen_at, kind="VERSION", label="수집" if i == 0 else "내용·상태 변경")
+            for i, v in enumerate(versions)
+        ]
+    return items
+
+
+def _watchlist_out(session: Session, w: Watchlist) -> WatchlistOut:
+    count = session.scalar(select(func.count()).select_from(Alert).where(Alert.watchlist_id == w.id))
+    return WatchlistOut(
+        id=w.id,
+        name=w.name,
+        keywords=w.keywords or [],
+        exclude_keywords=w.exclude_keywords or [],
+        committees=w.committees or [],
+        active=w.active,
+        alert_count=count or 0,
+    )
+
+
+# ----------------------------------------------------------------------------- 앱
+def _company_out(c: Company) -> CompanyOut:
+    return CompanyOut(
+        id=c.id,
+        name=c.name,
+        sectors=c.sectors or [],
+        keywords=c.keywords or [],
+        exclude_keywords=c.exclude_keywords or [],
+        note=c.note,
+    )
+
+
+def _impact_of(bill: Bill, dictionary: LawDictionary) -> Impact:
+    return analyze(bill.bill_id, bill.name, bill.committee, bill.raw, bill.summary_text, dictionary)
+
+
+def create_app(
+    session_factory: sessionmaker[Session], dictionary: LawDictionary | None = None
+) -> FastAPI:
+    dictionary = dictionary if dictionary is not None else load_dictionary()
+    app = FastAPI(
+        title="kr-bill-tracker API",
+        version="0.1.0",
+        description=f"법안 조회·워치리스트 API. 데이터 출처: {SOURCE}",
+    )
+
+    @app.get("/health")
+    def health() -> dict[str, Any]:
+        with session_factory() as session:
+            bills = session.scalar(select(func.count()).select_from(Bill)) or 0
+        return {"status": "ok", "bills": bills}
+
+    @app.get("/bills", response_model=BillPage)
+    def list_bills(
+        q: str | None = Query(None, description="법안명 부분 일치"),
+        committee: str | None = Query(None, description="소관위원회 부분 일치"),
+        era: str | None = Query(None, description="예: 제22대"),
+        limit: int = Query(20, ge=1, le=200),
+        offset: int = Query(0, ge=0),
+    ) -> BillPage:
+        stmt = select(Bill)
+        if q:
+            stmt = stmt.where(Bill.name.contains(q.strip()))
+        if committee:
+            stmt = stmt.where(Bill.committee.contains(committee.strip()))
+        if era:
+            stmt = stmt.where(Bill.era == era)
+        with session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+            rows = session.scalars(
+                stmt.order_by(Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
+                .limit(limit)
+                .offset(offset)
+            ).all()
+            return BillPage(total=total, items=[to_summary(b) for b in rows])
+
+    @app.get("/bills/{bill_id}", response_model=BillDetail)
+    def get_bill(bill_id: str) -> BillDetail:
+        with session_factory() as session:
+            bill = session.get(Bill, bill_id)
+            if bill is None:
+                raise HTTPException(404, "법안을 찾을 수 없습니다")
+            raw = bill.raw or {}
+            return BillDetail(
+                **to_summary(bill).model_dump(),
+                link_url=raw.get("LINK_URL"),
+                summary_text=bill.summary_text,
+                steps=build_steps(raw),
+                history=build_history(session, bill.bill_id),
+                raw=raw,
+            )
+
+    @app.get("/watchlists", response_model=list[WatchlistOut])
+    def list_watchlists() -> list[WatchlistOut]:
+        with session_factory() as session:
+            rows = session.scalars(select(Watchlist).order_by(Watchlist.id)).all()
+            return [_watchlist_out(session, w) for w in rows]
+
+    @app.post("/watchlists", response_model=WatchlistOut, status_code=201)
+    def create_watchlist(body: WatchlistIn) -> WatchlistOut:
+        try:
+            created = alert_rules.add_watchlist(
+                session_factory,
+                body.name.strip(),
+                keywords=_clean(body.keywords),
+                exclude_keywords=_clean(body.exclude_keywords),
+                committees=_clean(body.committees),
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        with session_factory() as session:
+            return _watchlist_out(session, session.get(Watchlist, created.id))
+
+    @app.delete("/watchlists/{watchlist_id}", status_code=204)
+    def delete_watchlist(watchlist_id: int) -> None:
+        with session_factory.begin() as session:
+            w = session.get(Watchlist, watchlist_id)
+            if w is None:
+                raise HTTPException(404, "워치리스트를 찾을 수 없습니다")
+            for a in session.scalars(select(Alert).where(Alert.watchlist_id == watchlist_id)):
+                session.delete(a)
+            session.delete(w)
+
+    @app.post("/watchlists/preview", response_model=PreviewOut)
+    def preview(body: PreviewIn) -> PreviewOut:
+        """저장하지 않고 '이 조건이면 어떤 법안이 걸리는지' 미리 본다(V-04)."""
+        probe = Watchlist(
+            name="(미리보기)",
+            keywords=_clean(body.keywords),
+            exclude_keywords=_clean(body.exclude_keywords),
+            committees=_clean(body.committees),
+        )
+        if not probe.keywords and not probe.committees:
+            raise HTTPException(422, "키워드 또는 소관위원회 중 하나는 있어야 합니다")
+        stmt = select(Bill)
+        # DB 에서 후보를 먼저 좁힌다(부분 일치). 최종 판정은 알림과 같은 규칙(alerts.evaluate)으로.
+        terms = [*probe.keywords, *probe.committees]
+        stmt = stmt.where(
+            or_(
+                *[Bill.name.contains(t) for t in terms],
+                *[Bill.summary_text.contains(t) for t in terms],
+                *[Bill.committee.contains(t) for t in terms],
+                # 영문 키워드는 대소문자를 가리지 않으므로 후보 단계에서는 넓게 잡는다
+                *[func.lower(Bill.name).contains(t.lower()) for t in probe.keywords],
+            )
+        )
+        items: list[Match] = []
+        scanned = 0
+        with session_factory() as session:
+            for bill in session.scalars(
+                stmt.order_by(Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
+            ):
+                scanned += 1
+                reasons = alert_rules.evaluate(bill, probe)
+                if reasons:
+                    items.append(Match(bill=to_summary(bill), reasons=reasons))
+        return PreviewOut(scanned=scanned, matched=len(items), items=items[: body.limit])
+
+    @app.get("/alerts", response_model=list[AlertOut])
+    def list_alerts(
+        watchlist_id: int | None = None,
+        undelivered: bool = False,
+        limit: int = Query(50, ge=1, le=500),
+    ) -> list[AlertOut]:
+        stmt = (
+            select(Alert, Watchlist, Bill, Event)
+            .join(Watchlist, Alert.watchlist_id == Watchlist.id)
+            .join(Bill, Alert.bill_id == Bill.bill_id)
+            .join(Event, Alert.event_id == Event.id)
+        )
+        if watchlist_id is not None:
+            stmt = stmt.where(Alert.watchlist_id == watchlist_id)
+        if undelivered:
+            stmt = stmt.where(Alert.delivered_at.is_(None))
+        with session_factory() as session:
+            rows = session.execute(stmt.order_by(Alert.created_at.desc(), Alert.id.desc()).limit(limit))
+            return [
+                AlertOut(
+                    id=a.id,
+                    watchlist=w.name,
+                    bill=to_summary(b),
+                    reason=a.reason,
+                    event=alert_rules.EVENT_LABELS.get(e.type, e.type),
+                    created_at=a.created_at,
+                    delivered_at=a.delivered_at,
+                )
+                for a, w, b, e in rows
+            ]
+
+
+    # ------------------------------------------------------------- 영향 분석 v0 (A-11 초안 · D-11 · D-12)
+    # 결과를 저장하지 않고 요청 때 계산한다(베타). 저장·매일 재계산은 D-11 후속에서.
+    @app.get("/bills/{bill_id}/impact")
+    def bill_impact(bill_id: str) -> dict[str, Any]:
+        with session_factory() as session:
+            bill = session.get(Bill, bill_id)
+            if bill is None:
+                raise HTTPException(404, "법안을 찾을 수 없습니다")
+            return {**_impact_of(bill, dictionary).to_dict(), "source": SOURCE}
+
+    @app.get("/sectors", response_model=list[SectorCount])
+    def sectors(era: str | None = Query(None, description="예: 제22대")) -> list[SectorCount]:
+        counts: dict[str, list[int]] = {code: [0, 0] for code in SECTOR_CODES}
+        stmt = select(Bill)
+        if era:
+            stmt = stmt.where(Bill.era == era)
+        with session_factory() as session:
+            for bill in session.scalars(stmt):
+                imp = _impact_of(bill, dictionary)
+                for s in imp.sectors:
+                    counts[s.code][0] += 1
+                    counts[s.code][1] += imp.urgency["score"] >= 0.6
+        return [
+            SectorCount(code=c, label=SECTOR_CODES[c], bills=n, urgent=u)
+            for c, (n, u) in counts.items()
+            if n
+        ]
+
+    @app.get("/companies", response_model=list[CompanyOut])
+    def list_companies() -> list[CompanyOut]:
+        with session_factory() as session:
+            return [_company_out(c) for c in session.scalars(select(Company).order_by(Company.id))]
+
+    @app.post("/companies", response_model=CompanyOut, status_code=201)
+    def create_company(body: CompanyIn) -> CompanyOut:
+        bad = [c for c in body.sectors if c not in SECTOR_CODES]
+        if bad:
+            raise HTTPException(422, f"알 수 없는 업종 코드: {bad}")
+        with session_factory.begin() as session:
+            if session.scalar(select(Company).where(Company.name == body.name.strip())):
+                raise HTTPException(422, "같은 이름의 기업 프로필이 있습니다")
+            c = Company(
+                name=body.name.strip(),
+                sectors=body.sectors,
+                keywords=_clean(body.keywords),
+                exclude_keywords=_clean(body.exclude_keywords),
+                note=body.note,
+            )
+            session.add(c)
+            session.flush()
+            return _company_out(c)
+
+    @app.delete("/companies/{company_id}", status_code=204)
+    def delete_company(company_id: int) -> None:
+        with session_factory.begin() as session:
+            c = session.get(Company, company_id)
+            if c is None:
+                raise HTTPException(404, "기업 프로필을 찾을 수 없습니다")
+            session.delete(c)
+
+    @app.get("/companies/{company_id}/impacts", response_model=CompanyImpactPage)
+    def company_impacts(
+        company_id: int,
+        era: str | None = Query(None, description="예: 제22대"),
+        include_ended: bool = Query(False, description="폐기·철회·부결된 법안도 포함"),
+        limit: int = Query(30, ge=1, le=200),
+    ) -> CompanyImpactPage:
+        with session_factory() as session:
+            c = session.get(Company, company_id)
+            if c is None:
+                raise HTTPException(404, "기업 프로필을 찾을 수 없습니다")
+            company = _company_out(c)
+            stmt = select(Bill)
+            if era:
+                stmt = stmt.where(Bill.era == era)
+            found: list[CompanyImpact] = []
+            for bill in session.scalars(stmt):
+                text = f"{bill.name or ''} {bill.summary_text or ''}"
+                if any(x in (bill.name or "") for x in company.exclude_keywords):
+                    continue
+                imp = _impact_of(bill, dictionary)
+                if not include_ended and imp.urgency["stage"].startswith("종료"):
+                    continue
+                rel, reasons = relevance(imp, company.sectors, company.keywords, text)
+                if rel < 0.3:
+                    continue
+                found.append(
+                    CompanyImpact(
+                        bill=to_summary(bill),
+                        group="모든 기업 공통" if imp.common_law and not imp.score_for(company.sectors) else "우리 업종",
+                        relevance=rel,
+                        priority=round(rel * imp.urgency["score"], 3),
+                        reasons=reasons,
+                        impact=imp.to_dict(),
+                    )
+                )
+        found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
+        return CompanyImpactPage(company=company, total=len(found), items=found[:limit])
+
+    return app
+
+
+def _clean(items: list[str]) -> list[str]:
+    return [s.strip() for s in items if s and s.strip()]
+
+
+def create_app_from_env() -> FastAPI:
+    """uvicorn --factory 용: .env 의 DATABASE_URL 을 쓴다."""
+    settings = Settings.from_env()
+    engine = make_engine(settings.database_url)
+    init_db(engine)
+    return create_app(make_session_factory(engine), load_dictionary(DICTIONARY_PATH))

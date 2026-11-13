@@ -187,7 +187,7 @@ def test_summary_picks_matching_bill_id(make_crawler, settings, sf):
         )
 
 
-def test_summary_scope_is_mvp_plus_unassigned(make_crawler, settings):
+def test_summary_scope_includes_all_committees(make_crawler, settings):
     bills = [make_bill(1, committee=SCI), make_bill(2, committee=LAW), make_bill(3, committee=None)]
     summaries = {b["BILL_NO"]: [summary_row(b, "텍스트")] for b in bills}
     fake = FakeAssembly(bills, summaries)
@@ -195,7 +195,7 @@ def test_summary_scope_is_mvp_plus_unassigned(make_crawler, settings):
     crawler.sync_bills("full")
     stats = crawler.fetch_summaries()
     asked = sorted(r.url.params["BILL_NO"] for r in fake.requests if "BILL_NO" in r.url.params)
-    assert stats.filled == 2 and asked == [bills[0]["BILL_NO"], bills[2]["BILL_NO"]]
+    assert stats.filled == 3 and asked == sorted(b["BILL_NO"] for b in bills)
 
 
 def test_summary_missing_retries_after_window(make_crawler, settings, ticker):
