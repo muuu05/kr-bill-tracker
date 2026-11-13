@@ -17,7 +17,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "fastapi>=0.110", "openpyxl>=3.1"]
+# 조회 API(D-07): uvicorn --factory billtrack.api:create_app_from_env
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+# 대시보드(V-03·V-04): streamlit run dashboard/app.py
+ui = ["streamlit>=1.35", "pandas>=2.0"]
+# 정답 채점표 변환·평가(A-02·A-12): python scripts/a02_xlsx_to_csv.py
+eval = ["openpyxl>=3.1"]
 
 [project.scripts]
 billtrack = "billtrack.cli:main"
