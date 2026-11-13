@@ -5,8 +5,7 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import datetime
-from types import SimpleNamespace
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
@@ -59,20 +58,27 @@ def get_notice_alerts(
     session_factory,
     *,
     mark_delivered: bool = False,
-    now=None,
+    now: date | None = None,
 ) -> str:
     """오늘부터 3일 이내 마감되는 관련 입법예고를 출력한다."""
 
     settings = Settings.from_env()
-    today = now or datetime.now(ZoneInfo(settings.timezone)).date()
-    deadline = today.fromordinal(today.toordinal() + 3)
+
+    today = now or datetime.now(
+        ZoneInfo(settings.timezone)
+    ).date()
+
+    deadline = today + timedelta(days=3)
 
     metadata.create_all(engine, tables=[sent_alerts])
 
+    # 활성 Watchlist 조회
     with session_factory() as session:
         watchlists = list(
             session.scalars(
-                select(Watchlist).where(Watchlist.active.is_(True))
+                select(Watchlist).where(
+                    Watchlist.active.is_(True)
+                )
             )
         )
 
@@ -80,17 +86,28 @@ def get_notice_alerts(
         return ""
 
     with engine.begin() as conn:
+
+        # 오늘부터 3일 آینده까지 마감되는 공고
         rows = conn.execute(
             select(notices)
-            .where(notices.c.end_date == deadline)
+            .where(
+                notices.c.end_date >= today,
+                notices.c.end_date <= deadline,
+            )
             .order_by(notices.c.end_date)
         ).mappings().all()
 
+        if not rows:
+            return ""
+
+        # 이미 전달한 공고 확인
         already_sent = {
             (row.bill_id, row.end_date)
             for row in conn.execute(
-                select(sent_alerts.c.bill_id, sent_alerts.c.end_date)
-                .where(
+                select(
+                    sent_alerts.c.bill_id,
+                    sent_alerts.c.end_date,
+                ).where(
                     sent_alerts.c.end_date >= today,
                     sent_alerts.c.end_date <= deadline,
                 )
@@ -105,12 +122,18 @@ def get_notice_alerts(
         count = 0
 
         for row in rows:
-            identity = (row["bill_id"], row["end_date"])
+
+            identity = (
+                row["bill_id"],
+                row["end_date"],
+            )
 
             if identity in already_sent:
                 continue
 
-                        # 기존 Watchlist 매칭 규칙 재사용
+            # 기존 Watchlist 매칭 규칙 재사용
+            from types import SimpleNamespace
+
             bill = SimpleNamespace(
                 name=row["title"],
                 summary_text=None,
@@ -121,6 +144,7 @@ def get_notice_alerts(
 
             for watchlist in watchlists:
                 matched = evaluate(bill, watchlist)
+
                 if matched:
                     reasons.extend(matched)
 
@@ -129,60 +153,82 @@ def get_notice_alerts(
 
             count += 1
 
-            days_left = (row["end_date"] - today).days
+            days_left = (
+                row["end_date"] - today
+            ).days
 
             lines.append(
                 f"- **[{row['bill_no'] or row['bill_id']}] "
                 f"{row['title']}**"
             )
+
             lines.append(
-                f"  - 소관위원회: {row['committee'] or '미정'}"
+                f"  - 소관위원회: "
+                f"{row['committee'] or '미정'}"
             )
+
             lines.append(
-                f"  - 의견제출 마감: {row['end_date']} "
-                f"(D-{days_left})"
+                f"  - 의견제출 마감: "
+                f"{row['end_date']} (D-{days_left})"
             )
+
             lines.append(
-                f"  - 매칭 사유: {' / '.join(dict.fromkeys(reasons))}"
+                f"  - 매칭 사유: "
+                f"{' / '.join(dict.fromkeys(reasons))}"
             )
 
             if row["link"]:
-                lines.append(f"  - 상세 링크: {row['link']}")
+                lines.append(
+                    f"  - 상세 링크: {row['link']}"
+                )
 
             lines.append("")
 
+            # 실제 전달한 경우에만 기록
             if mark_delivered:
                 conn.execute(
-                    insert(sent_alerts).values(
+                    insert(sent_alerts)
+                    .values(
                         bill_id=row["bill_id"],
                         end_date=row["end_date"],
-                        sent_at=datetime.now(ZoneInfo("UTC")).replace(
-                            tzinfo=None
-                        ),
+                        sent_at=datetime.now(
+                            timezone.utc
+                        ).replace(tzinfo=None),
                     )
+                    .prefix_with("OR IGNORE")
                 )
 
         if count == 0:
             return ""
 
         lines.insert(1, f"({count}건)")
+
         return "\n".join(lines)
 
 
 def main() -> None:
+
     parser = argparse.ArgumentParser()
+
     parser.add_argument(
         "--mark-delivered",
         action="store_true",
         help="알림을 전달한 것으로 기록한다.",
     )
+
     args = parser.parse_args()
 
     settings = Settings.from_env()
-    engine = make_engine(settings.database_url)
+
+    engine = make_engine(
+        settings.database_url
+    )
 
     try:
-        session_factory = make_session_factory(engine)
+
+        session_factory = make_session_factory(
+            engine
+        )
 
         # 기존 알림 다이제스트
         normal_digest = alerts.render_digest(
@@ -198,13 +244,25 @@ def main() -> None:
         )
 
         result = "\n\n".join(
-            part for part in (normal_digest, notice_digest) if part
+            part
+            for part in (
+                normal_digest,
+                notice_digest,
+            )
+            if part
         )
 
-        print(result or "미전달 알림이 없습니다.")
+        print(
+            result or "미전달 알림이 없습니다."
+        )
 
     except Exception as exc:
-        log.error("D-05 다이제스트 실패: %s", type(exc).__name__)
+
+        log.error(
+            "D-05 다이제스트 실패: %s",
+            type(exc).__name__,
+        )
+
         raise
 
     finally:

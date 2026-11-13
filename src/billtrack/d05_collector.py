@@ -28,7 +28,6 @@ from billtrack.normalize import clean_value, parse_date
 
 SERVICE = "nknalejkafmvgzmpt"
 
-logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
 
 metadata = MetaData()
@@ -53,7 +52,7 @@ notices = Table(
 
 
 def normalize_notice(row: dict[str, Any]) -> dict[str, Any] | None:
-    """실제 API 응답을 DB 컬럼으로 변환한다."""
+    """실제 입법예고 API 응답을 DB 형식으로 변환한다."""
 
     row = {key: clean_value(value) for key, value in row.items()}
 
@@ -90,12 +89,12 @@ def fetch_and_save() -> int:
         return 0
 
     engine = make_engine(settings.database_url)
+
     inserted = 0
     updated = 0
     skipped = 0
 
     try:
-        # 기존 프로젝트 DB에 D-05 전용 테이블만 생성
         metadata.create_all(engine, tables=[notices])
 
         with AssemblyClient(settings) as client:
@@ -122,12 +121,15 @@ def fetch_and_save() -> int:
                             for key, value in item.items()
                             if key not in ("bill_id", "created_at")
                         }
+
                         conn.execute(
                             update(notices)
                             .where(notices.c.bill_id == item["bill_id"])
                             .values(**values)
                         )
+
                         updated += 1
+
                     else:
                         conn.execute(insert(notices).values(**item))
                         inserted += 1
@@ -142,7 +144,6 @@ def fetch_and_save() -> int:
         return inserted + updated
 
     except Exception as exc:
-        # 예외 메시지나 요청 URL을 출력하지 않는다.
         log.error("D-05 수집 실패: %s", type(exc).__name__)
         raise
 
