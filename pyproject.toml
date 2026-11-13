@@ -24,7 +24,7 @@ api = ["fastapi>=0.110", "uvicorn>=0.29"]
 ui = ["streamlit>=1.35", "pandas>=2.0"]
 # 정답 채점표 변환·평가(A-02·A-12): python scripts/a02_xlsx_to_csv.py
 eval = ["openpyxl>=3.1"]
-# A-06: TF-IDF ?? ?? ???
+# A-06: TF-IDF bill clustering
 clustering = ["scikit-learn>=1.4"]
 
 [project.scripts]
