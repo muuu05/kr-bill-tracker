@@ -1,0 +1,65 @@
+﻿Metric,Field,Count,Details
+Total bills,ALL,22725,
+Duplicate groups,BILL_NO,28,
+Duplicate records,BILL_NO,56,
+PRC/GOV pairs,BILL_NO,28,
+NULL,committee,138,
+NULL,proc_result,15686,
+NULL,summary_text,22725,
+NULL date,promulgated_on,21020,
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2209676; bill_id=GOV_D2B5O0F4T0X8X1C7W4A6A0D1O3K6B1; id_prefix=GOV; name=헌법재판소법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2209676; bill_id=PRC_D2B5O0F4T0X8X1C7W4A6A0D1O3K6B1; id_prefix=PRC; name=헌법재판소법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208496; bill_id=GOV_O2N5B0A2A2G5E1H4Z3B8V3K4T3R5P6; id_prefix=GOV; name=상법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208496; bill_id=PRC_O2N5B0A2A2G5E1H4Z3B8V3K4T3R5P6; id_prefix=PRC; name=상법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208485; bill_id=GOV_D2Q5D0D1Z0F6Q1H0H4H7H4A5M6U5X8; id_prefix=GOV; name=방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208485; bill_id=PRC_D2Q5D0D1Z0F6Q1H0H4H7H4A5M6U5X8; id_prefix=PRC; name=방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208057; bill_id=PRC_F2M5G0E2U1D1F1P4F4H3U1A3R7S7D1; id_prefix=PRC; name=명태균과 관련한 불법 선거개입 및 국정농단 사건 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208057; bill_id=GOV_F2M5G0E2U1D1F1P4F4H3U1A3R7S7D1; id_prefix=GOV; name=명태균과 관련한 불법 선거개입 및 국정농단 사건 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2207381; bill_id=PRC_C2Q5I0O1M0L9H1U2G4U8L5G7L8V2L5; id_prefix=PRC; name=윤석열 정부의 내란ㆍ외환 행위의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2207381; bill_id=GOV_C2Q5I0O1M0L9H1U2G4U8L5G7L8V2L5; id_prefix=GOV; name=윤석열 정부의 내란ㆍ외환 행위의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2207082; bill_id=PRC_T2E4V1L2D2C3J1F4T3T2R3J3L4Q6A5; id_prefix=PRC; name=반인권적 국가범죄의 시효 등에 관한 특례법안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2207082; bill_id=GOV_T2E4V1L2D2C3J1F4T3T2R3J3L4Q6A5; id_prefix=GOV; name=반인권적 국가범죄의 시효 등에 관한 특례법안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206630; bill_id=GOV_M2S4F1P1C2J8N1I0O4E3U3M5B1L0B6; id_prefix=GOV; name=초·중등교육법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206630; bill_id=PRC_M2S4F1P1C2J8N1I0O4E3U3M5B1L0B6; id_prefix=PRC; name=초·중등교육법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206292; bill_id=GOV_A2K4G1P2Z0P9J1N0E4F3Y5I4A6S3V1; id_prefix=GOV; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206292; bill_id=PRC_A2K4G1P2Z0P9J1N0E4F3Y5I4A6S3V1; id_prefix=PRC; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206291; bill_id=PRC_G2K4I1A2K0L9J1O0V4D2K1Y4P3I7H7; id_prefix=PRC; name=윤석열 정부의 위헌적 비상계엄 선포를 통한 내란 행위의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2206291; bill_id=GOV_G2K4I1A2K0L9J1O0V4D2K1Y4P3I7H7; id_prefix=GOV; name=윤석열 정부의 위헌적 비상계엄 선포를 통한 내란 행위의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205978; bill_id=GOV_V2X4O1Y1Q2E1C1K7A2X7J2V0M3F7K2; id_prefix=GOV; name=양곡관리법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205978; bill_id=PRC_V2X4O1Y1Q2E1C1K7A2X7J2V0M3F7K2; id_prefix=PRC; name=양곡관리법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205977; bill_id=GOV_G2D4X1O1R2F1Q1I7V2B4O5Z2L9I5B5; id_prefix=GOV; name=농어업재해대책법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205977; bill_id=PRC_G2D4X1O1R2F1Q1I7V2B4O5Z2L9I5B5; id_prefix=PRC; name=농어업재해대책법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205975; bill_id=PRC_O2Y4B1M1S2O1D1Y7S2A2P5T0X2N1N2; id_prefix=PRC; name=농어업재해보험법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205975; bill_id=GOV_O2Y4B1M1S2O1D1Y7S2A2P5T0X2N1N2; id_prefix=GOV; name=농어업재해보험법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205973; bill_id=PRC_J2U4H1J1I2W1O1L8K0A6B4E5H9Y6H7; id_prefix=PRC; name=농수산물 유통 및 가격안정에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205973; bill_id=GOV_J2U4H1J1I2W1O1L8K0A6B4E5H9Y6H7; id_prefix=GOV; name=농수산물 유통 및 가격안정에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205966; bill_id=PRC_U2K4A1J1J0W6E1U4F0L0Q0M8Z5U1B8; id_prefix=PRC; name=지방교육재정교부금법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205966; bill_id=GOV_U2K4A1J1J0W6E1U4F0L0Q0M8Z5U1B8; id_prefix=GOV; name=지방교육재정교부금법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205958; bill_id=PRC_L2P4B1H0V3J0M1P7O4A4M5Y9X0C7X2; id_prefix=PRC; name=국회법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205958; bill_id=GOV_L2P4B1H0V3J0M1P7O4A4M5Y9X0C7X2; id_prefix=GOV; name=국회법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205956; bill_id=PRC_I2S4Q1Z0R3L0Y1Q8D2Y7A5W2X8C9B7; id_prefix=PRC; name=국회에서의 증언·감정 등에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2205956; bill_id=GOV_I2S4Q1Z0R3L0Y1Q8D2Y7A5W2X8C9B7; id_prefix=GOV; name=국회에서의 증언·감정 등에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2204739; bill_id=PRC_L2A4N1N0N1V7X0T9F5H7Y2U1P2Q1N2; id_prefix=PRC; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2204739; bill_id=GOV_L2A4N1N0N1V7X0T9F5H7Y2U1P2Q1N2; id_prefix=GOV; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203925; bill_id=GOV_H2D4S0V9L1P0C1U4K4O4O3D0J4G1C3; id_prefix=GOV; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203925; bill_id=PRC_H2D4S0V9L1P0C1U4K4O4O3D0J4G1C3; id_prefix=PRC; name=윤석열 대통령 배우자 김건희의 주가조작 사건 등의 진상규명을 위한 특별검사 임명 등에 관한 법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203923; bill_id=GOV_K2V4Q0A9W0M4H1Y9R4R5T2H2J4M8Q3; id_prefix=GOV; name=지역사랑상품권 이용 활성화에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203923; bill_id=PRC_K2V4Q0A9W0M4H1Y9R4R5T2H2J4M8Q3; id_prefix=PRC; name=지역사랑상품권 이용 활성화에 관한 법률 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203920; bill_id=GOV_D2Z4G0P9D1B0N1P4G4P6S3T5H0I9B4; id_prefix=GOV; name=순직 해병 수사 방해 및 사건 은폐 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2203920; bill_id=PRC_D2Z4G0P9D1B0N1P4G4P6S3T5H0I9B4; id_prefix=PRC; name=순직 해병 수사 방해 및 사건 은폐 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2202451; bill_id=GOV_W2J4G0R7Q1P8Q1G7B4C4K3G4A7L7V6; id_prefix=GOV; name=2024년 민생회복지원금 지급을 위한 특별조치법안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2202451; bill_id=PRC_W2J4G0R7Q1P8Q1G7B4C4K3G4A7L7V6; id_prefix=PRC; name=2024년 민생회복지원금 지급을 위한 특별조치법안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2202444; bill_id=PRC_B2U4G0H7Y1F7C1X7H3D1A3O8J9V2Q2; id_prefix=PRC; name=노동조합 및 노동관계조정법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2202444; bill_id=GOV_B2U4G0H7Y1F7C1X7H3D1A3O8J9V2Q2; id_prefix=GOV; name=노동조합 및 노동관계조정법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200948; bill_id=PRC_G2U4T0D6C1R8Y1J1U5N1T2W6M3Y3K0; id_prefix=PRC; name=한국교육방송공사법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200948; bill_id=GOV_G2U4T0D6C1R8Y1J1U5N1T2W6M3Y3K0; id_prefix=GOV; name=한국교육방송공사법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200947; bill_id=GOV_R2B4G0U6Q1T8O1H1B5U1L0C0S2E6N0; id_prefix=GOV; name=방송문화진흥회법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200947; bill_id=PRC_R2B4G0U6Q1T8O1H1B5U1L0C0S2E6N0; id_prefix=PRC; name=방송문화진흥회법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200946; bill_id=PRC_A2E4G0C6K1K8P1M1E5X0I2B5I5Z5E2; id_prefix=PRC; name=방송법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200946; bill_id=GOV_A2E4G0C6K1K8P1M1E5X0I2B5I5Z5E2; id_prefix=GOV; name=방송법 일부개정법률안(대안)
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200851; bill_id=GOV_H2P4O0N6M1U9S1R5S4R4Z1Y5X0F1E0; id_prefix=GOV; name=방송법 일부개정법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200851; bill_id=PRC_H2P4O0N6M1U9S1R5S4R4Z1Y5X0F1E0; id_prefix=PRC; name=방송법 일부개정법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200461; bill_id=PRC_A2T4Y0W6A1H3Y1W6O2T4E3D0L1I1M5; id_prefix=PRC; name=방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200461; bill_id=GOV_A2T4Y0W6A1H3Y1W6O2T4E3D0L1I1M5; id_prefix=GOV; name=방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200038; bill_id=GOV_X2A4X0I5U3L0T1D6L5T2K1D9G6Q3S4; id_prefix=GOV; name=순직 해병 수사 방해 및 사건 은폐 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안
+Duplicate detail,BILL_NO,2,era=제22대; bill_no=2200038; bill_id=PRC_X2A4X0I5U3L0T1D6L5T2K1D9G6Q3S4; id_prefix=PRC; name=순직 해병 수사 방해 및 사건 은폐 등의 진상규명을 위한 특별검사의 임명 등에 관한 법률안
