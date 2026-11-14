@@ -6,10 +6,10 @@ from sqlalchemy import create_engine, insert, select
 from sqlalchemy.orm import sessionmaker
 
 from billtrack.d05_digest import (
+    get_notice_alerts,
     metadata,
     notices,
     sent_alerts,
-    get_notice_alerts,
 )
 from billtrack.models import Base, Watchlist
 
