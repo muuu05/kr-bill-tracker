@@ -19,13 +19,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".venv", "venv", "build", "dist", "node_modules", "fixtures", "__pycache__"}
 LOCAL = {"billtrack", "tests", "fake_api", "conftest"}
 # import 이름과 배포 이름이 다른 것
-DIST_NAME = {"dotenv": "python-dotenv", "sqlalchemy": "sqlalchemy", "yaml": "pyyaml"}
+DIST_NAME = {
+    "dotenv": "python-dotenv",
+    "sqlalchemy": "sqlalchemy",
+    "yaml": "pyyaml",
+    "sklearn": "scikit-learn",  # A-06 군집화(선택 의존성 clustering)
+}
 # 다른 선언 라이브러리를 설치하면 함께 설치되는 것(직접 선언하지 않아도 됨)
 TRANSITIVE = {"pydantic": "fastapi"}
 # 알고 있지만 아직 고치지 않은 예외. 고치면 여기서 지워야 테스트가 통과한다(아래 두 번째 테스트).
-KNOWN_UNDECLARED = {
-    "requests": "d05_collector.py: D-05 재작업에서 공통 클라이언트(httpx)로 교체 예정",
-}
+# 루트의 예전 d05_collector.py 는 D-05 재작업(#26)에서 src/billtrack 로 옮기며 httpx 로 바뀐다.
+# 어느 PR 이 먼저 병합되든 통과하도록, 그 파일이 남아 있을 때만 예외로 둔다.
+KNOWN_UNDECLARED = (
+    {"requests": "d05_collector.py: D-05 재작업에서 공통 클라이언트(httpx)로 교체 예정"}
+    if (ROOT / "d05_collector.py").exists()
+    else {}
+)
 
 
 def _python_files() -> list[Path]:
