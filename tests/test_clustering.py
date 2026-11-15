@@ -2,7 +2,12 @@
 
 import pytest
 
-from billtrack.clustering import BillText, calculate_similarity, cluster_bills
+from billtrack.clustering import (
+    BillText,
+    calculate_similarity,
+    cluster_bills,
+    cluster_bills_complete,
+)
 
 
 def test_similar_bills_are_grouped():
@@ -47,3 +52,40 @@ def test_duplicate_bill_ids():
 
     with pytest.raises(ValueError):
         cluster_bills(bills)
+
+
+def test_complete_linkage_groups_similar_korean_bills():
+    bills = [
+        BillText("B1", "\uac1c\uc778\uc815\ubcf4 \ubcf4\ud638\ubc95 \uc77c\ubd80\uac1c\uc815\ubc95\ub960\uc548"),
+        BillText("B2", "\uac1c\uc778\uc815\ubcf4 \ubcf4\ud638\ubc95 \uc77c\ubd80\uac1c\uc815\ubc95\ub960\uc548"),
+        BillText("B3", "\ub18d\uc5b4\ucd0c \uc9c0\uc6d0 \ud2b9\ubcc4\ubc95\uc548"),
+    ]
+
+    assert cluster_bills_complete(bills, threshold=0.8) == [
+        ["B1", "B2"],
+        ["B3"],
+    ]
+
+
+def test_complete_linkage_rejects_chain_connections(monkeypatch):
+    bills = [
+        BillText("A", "first"),
+        BillText("B", "second"),
+        BillText("C", "third"),
+    ]
+
+    matrix = [
+        [1.0, 0.95, 0.20],
+        [0.95, 1.0, 0.90],
+        [0.20, 0.90, 1.0],
+    ]
+
+    monkeypatch.setattr(
+        "billtrack.clustering.calculate_similarity",
+        lambda _: matrix,
+    )
+
+    assert cluster_bills_complete(bills, threshold=0.8) == [
+        ["A", "B"],
+        ["C"],
+    ]

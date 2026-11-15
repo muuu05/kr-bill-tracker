@@ -1,5 +1,6 @@
 """Evaluate manually reviewed A-06 bill pairs."""
 
+import argparse
 import csv
 from pathlib import Path
 
@@ -37,4 +38,13 @@ def evaluate(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    evaluate(Path("outputs/a06/human_review_balanced.csv"))
+    parser = argparse.ArgumentParser(description="Evaluate A-06 human-reviewed pairs")
+    parser.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=Path("outputs/a06/human_review_final20.csv"),
+        help="Path to the human review CSV file",
+    )
+    args = parser.parse_args()
+    evaluate(args.path)
