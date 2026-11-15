@@ -24,6 +24,7 @@ from .impact import analyze
 from .sectors import SECTOR_CODES, LawDictionary
 
 DIRECTIONS = ("지원", "규제강화", "규제완화", "불명")
+GOLD_COMMON = ("LABOR", "FAIR_TRADE", "TAX")  # A-02 가이드가 정답에 쓰는 공통 법률 코드
 _COMMON = re.compile(r"COMMON_LAW\s*:\s*(LABOR|FAIR_TRADE|TAX|SME)")
 
 
@@ -104,6 +105,7 @@ class Result:
     direction_decided_correct: int
     direction_confusion: Counter[tuple[str, str]]
     common: PRF
+    common_unscored: int = 0  # 분석기가 SME 등 정답 기준 밖의 공통 법률로 본 건수
     errors: list[dict[str, str]] = field(default_factory=list)
 
     @property
@@ -165,9 +167,14 @@ def evaluate(
                 prf.fp += hit_p and not hit_g
                 prf.fn += hit_g and not hit_p
 
-        common.tp += bool(imp.common_law and g.common_law)
-        common.fp += bool(imp.common_law and not g.common_law)
-        common.fn += bool(g.common_law and not imp.common_law)
+        # A-02 정답 기준(가이드)에는 공통 법률이 LABOR·FAIR_TRADE·TAX 세 가지뿐이다.
+        # 분석기의 SME(중소기업 지원 법률)는 정답이 표시할 방법이 없으므로 이 지표에서 따로 센다.
+        pred_common = imp.common_law if imp.common_law in GOLD_COMMON else None
+        if imp.common_law and pred_common is None:
+            res.common_unscored += 1
+        common.tp += bool(pred_common and g.common_law)
+        common.fp += bool(pred_common and not g.common_law)
+        common.fn += bool(g.common_law and not pred_common)
 
         got = imp.direction["value"]
         if g.direction:
@@ -252,6 +259,11 @@ def report(without: Result, with_summary: Result, *, source: str = "") -> str:
             "공통 법률 정밀도 / 재현율",
             f"{_pct(without.common.precision)} / {_pct(without.common.recall)}",
             f"{_pct(with_summary.common.precision)} / {_pct(with_summary.common.recall)}",
+        ),
+        row(
+            "정답 기준 밖 공통 법률(SME 등, 지표 제외)",
+            f"{without.common_unscored}건",
+            f"{with_summary.common_unscored}건",
         ),
         "",
         "## 업종별 (제안이유 없이)",

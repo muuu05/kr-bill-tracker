@@ -175,3 +175,24 @@ def test_xlsx_to_csv_roundtrip(tmp_path):
     g = load_gold(out)
     assert len(g) == 1 and g[0].bill_id == "B1"
     assert g[0].common_law == "TAX" and g[0].committee is None and g[0].direction == "지원"
+
+
+def test_sme_common_law_is_not_counted_as_false_positive(tmp_path):
+    p = write_gold(
+        tmp_path / "sme.csv",
+        [
+            {
+                "bill_id": "S1",
+                "name": "벤처투자 촉진에 관한 법률 일부개정법률안",
+                "committee": "산업통상자원중소벤처기업위원회",
+                "industry_labels": "OTHER",
+                "direction": "지원",
+            }
+        ],
+    )
+    r = evaluate(load_gold(p), use_summary=False)
+    # 분석기는 SME 공통 법률로 보지만 정답 기준에 SME 가 없으므로 오탐으로 세지 않는다
+    assert (r.common.tp, r.common.fp, r.common.fn) == (0, 0, 0)
+    assert r.common_unscored == 1
+    md = report(r, r, source="sme.csv")
+    assert "정답 기준 밖 공통 법률(SME 등, 지표 제외) | 1건 | 1건" in md
