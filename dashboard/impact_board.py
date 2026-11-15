@@ -142,7 +142,7 @@ def render(group: list[dict[str, Any]]) -> None:
         badge = "🔴" if urg["score"] >= 0.6 else ("⚪" if urg["stage"].startswith("종료") else "🟡")
         head = f"{badge} {rank}. {bill['name']} · {urg['stage']} · 관련도 {level(it['relevance'])}"
         with st.expander(head, expanded=rank <= 3):
-            st.markdown(plain_sentence(it, company["name"]))
+            st.markdown(plain_sentence(it, company["name"], company["sectors"]))
             c1, c2, c3 = st.columns(3)
             c1.markdown(
                 f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {urg['score']:.2f}"

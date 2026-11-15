@@ -67,7 +67,7 @@ class Impact:
     explanation: list[str]
     summary_used: bool = False
     disclaimer: str = field(
-        default="관련 가능성과 판단 근거를 보여 주는 참고 정보이며 법률 자문이 아닙니다. 원문을 확인하세요."
+        default="관련 가능성과 판단 근거를 보여 주는 참고 정보이며 법률 자문이 아닙니다. 원문을 확인하고, 대응이 필요하면 전문가와 상의하세요."
     )
 
     def to_dict(self) -> dict[str, Any]:

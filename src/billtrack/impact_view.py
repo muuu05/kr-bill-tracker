@@ -36,11 +36,26 @@ def _josa(word: str, pair: tuple[str, str]) -> str:
     return pair[0]  # 영문·숫자로 끝나면 받침 있는 쪽으로 읽힘(법, 안 등이 대부분)
 
 
-def plain_sentence(item: dict[str, Any], company_name: str | None = None) -> str:
+def _matched_label(sectors: list[dict[str, Any]], company_sectors: list[str] | None) -> str | None:
+    """법안 업종 중 기업이 등록한 업종과 겹치는 것(점수 높은 것). 기업 업종을 모르면 첫 업종."""
+    if company_sectors is None:
+        return sectors[0]["label"] if sectors else None
+    hits = [s for s in sectors if s.get("code") in company_sectors]
+    return max(hits, key=lambda s: s.get("score", 0))["label"] if hits else None
+
+
+def plain_sentence(
+    item: dict[str, Any],
+    company_name: str | None = None,
+    company_sectors: list[str] | None = None,
+) -> str:
     """법안 하나를 대표·실무자가 바로 읽을 수 있는 2~3문장으로.
 
     예: '전기통신사업법을 일부 고치는 법안입니다. 우리 회사의 업종(정보통신·AI)과 관련될 가능성이
          높습니다. 지금 '소관위 처리' 단계까지 진행돼 서둘러 확인할 필요가 있습니다.'
+
+    company_sectors 를 주면 기업이 등록한 업종과 겹치는 업종 이름을 쓴다(A-09 명세 10절 7번).
+    업종은 겹치지 않고 키워드로만 걸린 법안은 키워드를 근거로 말한다.
     """
     imp = item.get("impact") or {}
     law = imp.get("law_name")
@@ -60,10 +75,18 @@ def plain_sentence(item: dict[str, Any], company_name: str | None = None) -> str
     if item.get("group") == "모든 기업 공통":
         second = f"업종과 관계없이 {who}에도 적용될 수 있는 공통 법률입니다."
     else:
-        sectors = imp.get("sectors") or []
-        label = sectors[0]["label"] if sectors else "알 수 없는 업종"
         verb = {"높음": "높습니다", "중간": "중간 정도입니다", "낮음": "낮습니다"}
-        second = f"{who}의 업종({label})과 관련될 가능성이 {verb[level(item.get('relevance', 0))]}."
+        how_likely = verb[level(item.get("relevance", 0))]
+        label = _matched_label(imp.get("sectors") or [], company_sectors)
+        keywords = [
+            r.split(":", 1)[1].strip() for r in item.get("reasons") or [] if r.startswith("키워드:")
+        ]
+        if label:
+            second = f"{who}의 업종({label})과 관련될 가능성이 {how_likely}."
+        elif keywords:
+            second = f"{who}{_josa(who, ('이', '가'))} 등록한 키워드({keywords[0]})가 들어 있어 관련될 가능성이 {how_likely}."
+        else:
+            second = f"{who}{_josa(who, ('과', '와'))} 관련될 가능성이 {how_likely}."
 
     urg = imp.get("urgency") or {}
     stage = urg.get("stage", "접수")
