@@ -1,0 +1,76 @@
+﻿# 시연 환경 한 번에 띄우기 (작업 D-13) — Windows PowerShell
+#
+#   cd <저장소 폴더>
+#   powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1              # 수집부터 전부
+#   powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1 -SkipCollect # 이미 수집한 DB 로 바로 시연
+#
+# 하는 일
+#   1) .env 확인 (없으면 옆 폴더 ..\kr-bill-tracker\.env 를 복사해 쓸지 물어봄. 키 값은 화면에 출력하지 않음)
+#   2) DB 준비 → 22대 전체 수집(weekly, 수 분) → 영향 분석 계산(impacts) → 운영 점검(health)
+#   3) 조회 API(8000)와 화면 두 개(영향 보드 8501, 타임라인·워치리스트 8502)를 각각 새 창으로 실행
+#   4) 가상 기업 프로필 2개가 없으면 API 로 만든 뒤 브라우저로 영향 보드를 연다
+# 끄려면 새로 뜬 창 3개를 닫으면 된다.
+
+param(
+    [switch]$SkipCollect,
+    [string]$Python = ""
+)
+$ErrorActionPreference = "Stop"
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+Set-Location -LiteralPath $Repo
+
+if (-not $Python) {
+    $venv = Join-Path $Repo ".venv\Scripts\python.exe"
+    $Python = if (Test-Path $venv) { $venv } else { "python" }
+}
+Write-Host "Python: $Python"
+
+# 1) .env
+if (-not (Test-Path ".env")) {
+    $other = Join-Path (Split-Path $Repo -Parent) "kr-bill-tracker\.env"
+    if (Test-Path $other) {
+        $ans = Read-Host "저장소에 .env 가 없습니다. $other 를 복사해 쓸까요? (y/n)"
+        if ($ans -eq "y") { Copy-Item $other ".env"; Write-Host ".env 복사함(키 값은 표시하지 않음)" }
+    }
+    if (-not (Test-Path ".env")) { throw ".env 가 필요합니다. .env.example 을 복사해 ASSEMBLY_API_KEY 를 넣으세요." }
+}
+New-Item -ItemType Directory -Force -Path "data", "logs" | Out-Null
+
+# 2) 수집 → 영향 분석 → 점검
+& $Python -m billtrack init-db
+if (-not $SkipCollect) {
+    Write-Host "22대 전체 수집을 시작합니다(수 분 걸립니다)..." -ForegroundColor Cyan
+    & $Python -m billtrack weekly
+    if ($LASTEXITCODE -ne 0) { throw "수집 실패: logs 와 위 메시지를 확인하세요." }
+} else {
+    & $Python -m billtrack impacts
+}
+& $Python -m billtrack stats
+& $Python -m billtrack health  # 종료 코드 1이어도 시연은 계속(경고만)
+
+# 3) 서버와 화면
+$env:API_URL = "http://127.0.0.1:8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location -LiteralPath '$Repo'; & '$Python' -m uvicorn --factory billtrack.api:create_app_from_env --port 8000"
+Start-Sleep -Seconds 4
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location -LiteralPath '$Repo'; `$env:API_URL='http://127.0.0.1:8000'; & '$Python' -m streamlit run dashboard/impact_board.py --server.port 8501"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location -LiteralPath '$Repo'; `$env:API_URL='http://127.0.0.1:8000'; & '$Python' -m streamlit run dashboard/app.py --server.port 8502"
+
+# 4) 가상 기업 프로필(시연용, 실제 기업 아님)
+$companies = @(
+    @{ name = "가상 AI SaaS 스타트업"; sectors = @("TECH"); keywords = @("인공지능", "개인정보", "클라우드"); exclude_keywords = @("방송"); note = "가상 기업(시연용) · 직원 30명" },
+    @{ name = "가상 온라인 쇼핑몰"; sectors = @("TECH", "OTHER"); keywords = @("전자상거래", "광고", "입점"); exclude_keywords = @(); note = "가상 기업(시연용)" }
+)
+for ($i = 0; $i -lt 10; $i++) {
+    try { Invoke-RestMethod "$env:API_URL/health" | Out-Null; break } catch { Start-Sleep -Seconds 2 }
+}
+$existing = (Invoke-RestMethod "$env:API_URL/companies") | ForEach-Object { $_.name }
+foreach ($c in $companies) {
+    if ($existing -notcontains $c.name) {
+        Invoke-RestMethod -Method Post -Uri "$env:API_URL/companies" -ContentType "application/json; charset=utf-8" `
+            -Body ([System.Text.Encoding]::UTF8.GetBytes(($c | ConvertTo-Json))) | Out-Null
+        Write-Host "가상 기업 추가: $($c.name)"
+    }
+}
+Start-Sleep -Seconds 3
+Start-Process "http://localhost:8501"
+Write-Host "시연 준비 완료: 영향 보드 http://localhost:8501 · 타임라인/워치리스트 http://localhost:8502 · API 문서 http://127.0.0.1:8000/docs" -ForegroundColor Green

@@ -1,0 +1,43 @@
+# 시연 환경 (작업 D-13)
+
+시연은 김병무 노트북 한 대에서 돌린다(수집·인증키도 이 컴퓨터 한 곳, docs/OPERATIONS.md).
+
+## 1. 처음 한 번 (또는 시연 전날)
+
+```powershell
+cd <저장소 폴더>
+powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1
+```
+
+1. `.env` 확인 (없으면 옆 `kr-bill-tracker` 폴더의 `.env` 를 복사할지 묻는다)
+2. 22대 전체 수집 `billtrack weekly` (약 230번 호출, 수 분) → 영향 분석 계산 `billtrack impacts` → `billtrack stats`·`health`
+3. 조회 API(8000), 영향 보드(8501), 타임라인·워치리스트(8502)를 각각 새 창으로 실행
+4. 가상 기업 프로필 2개(시연용, 실제 기업 아님)를 만들고 영향 보드를 연다
+
+## 2. 시연 당일
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1 -SkipCollect
+```
+
+수집 없이 이미 있는 DB 로 바로 띄운다. 인터넷이 없어도 동작한다.
+
+## 3. 영향 분석 결과 저장 (D-11)
+
+- `billtrack impacts`: 바뀐 법안만 다시 계산해 `bill_impacts`·`bill_impact_sectors` 테이블에 저장
+  (법안 원본·제안이유·업종 사전·분석기 버전 중 하나라도 바뀌면 다시 계산)
+- `billtrack daily`·`weekly` 가 끝나면 자동으로 실행된다
+- 사전(dictionaries/law_sector.csv)이나 분석 규칙을 고쳤으면 `billtrack impacts --force`
+- API 는 저장된 결과를 쓰고, 없거나 오래된 법안은 요청 때 계산한다(결과는 같다. 테스트로 확인)
+
+참고 측정(합성 데이터 2.2만 건, 개발 노트북 아님): 처음 계산 약 17초, 바뀐 것 없을 때 0.7초,
+`/sectors`·`/bills?sector=` 0.1초 이내, 기업별 영향 조회 약 1.7초.
+
+## 4. 장애 대비
+
+| 상황 | 대응 |
+|---|---|
+| 수집 실패(키·네트워크) | `-SkipCollect` 로 이전 DB 사용. DB 가 없으면 `python scripts/seed_demo.py` 데모 DB(실제 표본 10건) |
+| 포트가 이미 사용 중 | 이전에 띄운 창을 닫고 다시 실행 |
+| 화면이 느림 | 시연 전에 영향 보드 '업종별 현황' 탭을 한 번 열어 둔다 |
+| 전부 안 됨 | 미리 찍어 둔 화면 캡처로 진행(R-05) |
