@@ -27,9 +27,11 @@ from .client import (
 from .config import Settings
 from .crawler import Crawler, RunReport
 from .db import init_db, make_engine, make_session_factory
+from .impact_store import DEFAULT_DICTIONARY_PATH, recompute
 from .models import Alert, Bill, Event, SyncRun, Watchlist, utcnow
 from .ops import check_runs, exit_code
 from .scheduler import build_scheduler
+from .sectors import load_dictionary
 
 log = logging.getLogger("billtrack")
 
@@ -96,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("stats", help="DB 현황")
     sub.add_parser("health", help="정기 실행 점검(멈춤·실패 감지, 문제 있으면 종료 코드 1)")
+    p = sub.add_parser("impacts", help="영향 분석 결과 저장·재계산(바뀐 법안만, D-11)")
+    p.add_argument("--force", action="store_true", help="전부 다시 계산(사전·분석기를 고쳤을 때)")
+    p.add_argument("--era", default=None, help="예: 제22대 (기본: 전체)")
     return parser
 
 
@@ -266,6 +271,15 @@ def cmd_watch(args: argparse.Namespace, sf: Any) -> int:
     return 0
 
 
+def _refresh_impacts(sf: Any, *, force: bool = False, era: str | None = None) -> None:
+    """수집 뒤 영향 분석 결과를 갱신한다. 실패해도 수집 결과는 유지한다(D-11)."""
+    try:
+        st = recompute(sf, load_dictionary(DEFAULT_DICTIONARY_PATH), era=era, force=force)
+        print(f"영향 분석: 확인 {st.checked}건, 다시 계산 {st.updated}건, 그대로 {st.unchanged}건")
+    except Exception:
+        log.exception("영향 분석 재계산 실패(수집 결과는 저장됨)")
+
+
 def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | None) -> RunReport:
     engine = make_engine(settings.database_url)
     try:
@@ -273,7 +287,9 @@ def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | 
         sf = make_session_factory(engine)
         with AssemblyClient(settings, transport=transport) as client:
             crawler = Crawler(settings, client, sf)
-            return crawler.run_daily() if kind == "daily" else crawler.run_weekly()
+            report = crawler.run_daily() if kind == "daily" else crawler.run_weekly()
+        _refresh_impacts(sf)
+        return report
     finally:
         engine.dispose()
 
@@ -325,6 +341,9 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
                 return 0
             if args.command == "stats":
                 return cmd_stats(sf)
+            if args.command == "impacts":
+                _refresh_impacts(sf, force=args.force, era=args.era)
+                return 0
             if args.command == "health":
                 return cmd_health(sf)
             if args.command == "watch":

@@ -18,14 +18,24 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import alerts as alert_rules
 from .config import Settings
 from .db import init_db, make_engine, make_session_factory
-from .impact import Impact, analyze, relevance
-from .models import Alert, Bill, BillVersion, Company, Event, Watchlist
+from .impact import Impact, relevance
+from .impact_store import ImpactCache
+from .models import (
+    Alert,
+    Bill,
+    BillImpact,
+    BillImpactSector,
+    BillVersion,
+    Company,
+    Event,
+    Watchlist,
+)
 from .sectors import SECTOR_CODES, LawDictionary, load_dictionary
 
 DICTIONARY_PATH = "dictionaries/law_sector.csv"  # A-10 에서 사람이 검토해 확정한 사전(없으면 시작값만 사용)
@@ -258,8 +268,14 @@ def _company_out(c: Company) -> CompanyOut:
     )
 
 
-def _impact_of(bill: Bill, dictionary: LawDictionary) -> Impact:
-    return analyze(bill.bill_id, bill.name, bill.committee, bill.raw, bill.summary_text, dictionary)
+def _store_complete(session: Session, era: str | None) -> bool:
+    """모든 법안에 저장된 영향 결과가 있으면 True(그때만 SQL 집계를 쓴다)."""
+    bills = select(func.count()).select_from(Bill)
+    stored = select(func.count()).select_from(BillImpact).join(Bill, Bill.bill_id == BillImpact.bill_id)
+    if era:
+        bills, stored = bills.where(Bill.era == era), stored.where(Bill.era == era)
+    n = session.scalar(bills) or 0
+    return n > 0 and n == (session.scalar(stored) or 0)
 
 
 def create_app(
@@ -283,9 +299,13 @@ def create_app(
         q: str | None = Query(None, description="법안명 부분 일치"),
         committee: str | None = Query(None, description="소관위원회 부분 일치"),
         era: str | None = Query(None, description="예: 제22대"),
+        sector: str | None = Query(None, description="업종 코드(예: TECH). 영향 분석 결과로 거른다"),
+        min_score: float = Query(0.25, ge=0, le=1, description="sector 와 함께: 최소 업종 점수"),
         limit: int = Query(20, ge=1, le=200),
         offset: int = Query(0, ge=0),
     ) -> BillPage:
+        if sector and sector not in SECTOR_CODES:
+            raise HTTPException(422, f"알 수 없는 업종 코드: {sector}")
         stmt = select(Bill)
         if q:
             stmt = stmt.where(Bill.name.contains(q.strip()))
@@ -293,13 +313,25 @@ def create_app(
             stmt = stmt.where(Bill.committee.contains(committee.strip()))
         if era:
             stmt = stmt.where(Bill.era == era)
+        order = (Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
         with session_factory() as session:
+            if sector and not _store_complete(session, era):
+                # 저장된 결과가 없거나 일부만 있으면 그 자리에서 계산(작은 DB·베타용)
+                cache = ImpactCache(session, dictionary)
+                hits = [
+                    b
+                    for b in session.scalars(stmt.order_by(*order))
+                    if any(x.code == sector and x.score >= min_score for x in cache.get(b).sectors)
+                ]
+                return BillPage(
+                    total=len(hits), items=[to_summary(b) for b in hits[offset : offset + limit]]
+                )
+            if sector:
+                stmt = stmt.join(BillImpactSector, BillImpactSector.bill_id == Bill.bill_id).where(
+                    BillImpactSector.code == sector, BillImpactSector.score >= min_score
+                )
             total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-            rows = session.scalars(
-                stmt.order_by(Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
-                .limit(limit)
-                .offset(offset)
-            ).all()
+            rows = session.scalars(stmt.order_by(*order).limit(limit).offset(offset)).all()
             return BillPage(total=total, items=[to_summary(b) for b in rows])
 
     @app.get("/bills/{bill_id}", response_model=BillDetail)
@@ -417,14 +449,14 @@ def create_app(
 
 
     # ------------------------------------------------------------- 영향 분석 v0 (A-11 초안 · D-11 · D-12)
-    # 결과를 저장하지 않고 요청 때 계산한다(베타). 저장·매일 재계산은 D-11 후속에서.
+    # D-11: 저장된 결과(bill_impacts)가 최신이면 쓰고, 아니면 요청 때 계산한다.
     @app.get("/bills/{bill_id}/impact")
     def bill_impact(bill_id: str) -> dict[str, Any]:
         with session_factory() as session:
             bill = session.get(Bill, bill_id)
             if bill is None:
                 raise HTTPException(404, "법안을 찾을 수 없습니다")
-            return {**_impact_of(bill, dictionary).to_dict(), "source": SOURCE}
+            return {**ImpactCache(session, dictionary).get(bill).to_dict(), "source": SOURCE}
 
     @app.get("/sectors", response_model=list[SectorCount])
     def sectors(era: str | None = Query(None, description="예: 제22대")) -> list[SectorCount]:
@@ -433,11 +465,41 @@ def create_app(
         if era:
             stmt = stmt.where(Bill.era == era)
         with session_factory() as session:
-            for bill in session.scalars(stmt):
-                imp = _impact_of(bill, dictionary)
-                for s in imp.sectors:
-                    counts[s.code][0] += 1
-                    counts[s.code][1] += imp.urgency["score"] >= 0.6
+            if _store_complete(session, era):
+                q = (
+                    select(
+                        BillImpactSector.code,
+                        func.count(),
+                        func.sum(case((BillImpact.urgency >= 0.6, 1), else_=0)),
+                    )
+                    .join(BillImpact, BillImpact.bill_id == BillImpactSector.bill_id)
+                    .join(Bill, Bill.bill_id == BillImpactSector.bill_id)
+                    .group_by(BillImpactSector.code)
+                )
+                if era:
+                    q = q.where(Bill.era == era)
+                for code, n, urgent in session.execute(q):
+                    if code in counts:
+                        counts[code] = [n, int(urgent or 0)]
+                # 업종을 판단 못 한 법안(UNKNOWN)은 업종 표에 없으므로 따로 센다
+                unknown = (
+                    select(func.count(), func.sum(case((BillImpact.urgency >= 0.6, 1), else_=0)))
+                    .select_from(BillImpact)
+                    .join(Bill, Bill.bill_id == BillImpact.bill_id)
+                    .where(BillImpact.top_sector == "UNKNOWN")
+                )
+                if era:
+                    unknown = unknown.where(Bill.era == era)
+                n_unknown, urgent_unknown = session.execute(unknown).one()
+                counts["UNKNOWN"] = [n_unknown or 0, int(urgent_unknown or 0)]
+            else:
+                bills = session.scalars(stmt).all()
+                cache = ImpactCache(session, dictionary, bills)
+                for bill in bills:
+                    imp = cache.get(bill)
+                    for s in imp.sectors:
+                        counts[s.code][0] += 1
+                        counts[s.code][1] += imp.urgency["score"] >= 0.6
         return [
             SectorCount(code=c, label=SECTOR_CODES[c], bills=n, urgent=u)
             for c, (n, u) in counts.items()
@@ -492,11 +554,13 @@ def create_app(
             if era:
                 stmt = stmt.where(Bill.era == era)
             found: list[CompanyImpact] = []
-            for bill in session.scalars(stmt):
+            bills = session.scalars(stmt).all()
+            cache = ImpactCache(session, dictionary, bills)
+            for bill in bills:
                 text = f"{bill.name or ''} {bill.summary_text or ''}"
                 if any(x in (bill.name or "") for x in company.exclude_keywords):
                     continue
-                imp = _impact_of(bill, dictionary)
+                imp = cache.get(bill)
                 if not include_ended and imp.urgency["stage"].startswith("종료"):
                     continue
                 rel, reasons = relevance(imp, company.sectors, company.keywords, text)
