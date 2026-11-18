@@ -15,13 +15,11 @@ INPUT = ROOT / "outputs/a06/bill_clusters.csv"
 OUTPUT = ROOT / "outputs/v06"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
-COLORS = {
-    "C001": "#3B5BDB",  # Blue
-    "C002": "#0CA678",  # Teal
-    "C003": "#7950F2",  # Purple
-    "C004": "#F08C00",  # Orange
-    "C005": "#E64980",  # Pink
-}
+PALETTE = [
+    "#3B5BDB", "#0CA678", "#7950F2",
+    "#F08C00", "#E64980", "#15AABF",
+    "#82C91E", "#FAB005",
+]
 
 clusters = defaultdict(list)
 
@@ -37,6 +35,7 @@ multi = {
 
 ids = list(multi)
 sizes = [len(multi[cid]) for cid in ids]
+colors = {cid: PALETTE[i % len(PALETTE)] for i, cid in enumerate(ids)}
 
 plt.rcParams.update({
     "font.family": "Malgun Gothic",
@@ -53,7 +52,7 @@ fig, ax = plt.subplots(figsize=(10, 5.5))
 bars = ax.barh(
     ids[::-1],
     sizes[::-1],
-    color=[COLORS[cid] for cid in ids[::-1]],
+    color=[colors[cid] for cid in ids[::-1]],
     height=0.58,
 )
 
@@ -68,7 +67,7 @@ for bar in bars:
         fontweight="bold",
     )
 
-ax.set_xlim(0, max(sizes) * 1.22)
+ax.set_xlim(0, max(sizes, default=1) * 1.22)
 ax.set_xlabel("법안 수", fontsize=11)
 ax.set_title(
     "유사 법안 군집별 규모 비교",
@@ -88,12 +87,19 @@ plt.close(fig)
 # Edges indicate membership, NOT pairwise cosine similarity.
 graph = nx.Graph()
 
+# Arrange cluster centers automatically on a circle.
+# Increase spacing for clusters containing many bills.
+max_radius = max(
+    (2.35 if n >= 20 else 1.05 if n >= 4 else 0.75 for n in sizes),
+    default=0.75,
+)
+layout_radius = max(3.0, len(ids) * (max_radius + 0.8) / math.pi)
 centers = {
-    "C001": (0.0, 0.0),
-    "C002": (6.0, 3.0),
-    "C003": (6.0, 0.0),
-    "C004": (6.0, -3.0),
-    "C005": (3.0, -5.0),
+    cid: (
+        layout_radius * math.cos(2 * math.pi * i / len(ids)),
+        layout_radius * math.sin(2 * math.pi * i / len(ids)),
+    )
+    for i, cid in enumerate(ids)
 }
 
 positions = {}
@@ -123,7 +129,7 @@ fig, ax = plt.subplots(figsize=(14, 11))
 
 for cid, bills in multi.items():
     center = centers[cid]
-    color = COLORS[cid]
+    color = colors[cid]
     hub = f"cluster:{cid}"
     nodes = [f"bill:{bill['bill_id']}" for bill in bills]
 
