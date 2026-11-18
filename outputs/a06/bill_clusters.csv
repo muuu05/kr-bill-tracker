@@ -1,0 +1,266 @@
+﻿cluster_id,cluster_size,bill_id,bill_name,summary_length,relation_type
+C001,29,PRC_02D8F547F54C4B18AF58A803B1E5B1,아동학대범죄의 처벌 등에 관한 특례법 일부개정법률안,419,text_similarity_candidate
+C001,29,PRC_181A6BAAF6E14DB79CCD91213E98FC,민영교도소 등의 설치·운영에 관한 법률 일부개정법률안,412,text_similarity_candidate
+C001,29,PRC_22852AAAFC6F47C58DF6D546961A5B,대통령 등의 경호에 관한 법률 일부개정법률안,422,text_similarity_candidate
+C001,29,PRC_3207B51B7DD64FAE97EBDC9D3472A4,어음법 일부개정법률안,436,text_similarity_candidate
+C001,29,PRC_34BE896598F24F87B68005E4C38211,공익법인의 설립·운영에 관한 법률 일부개정법률안,421,text_similarity_candidate
+C001,29,PRC_3BFC59939DC541AAA31275235CD16D,입목에 관한 법률 일부개정법률안,409,text_similarity_candidate
+C001,29,PRC_490A14FACC0D4547A962BB98F30F57,공무원범죄에 관한 몰수 특례법 일부개정법률안,412,text_similarity_candidate
+C001,29,PRC_4C70B37B0CAD4B608397DA4982D1CF,공소청법 일부개정법률안,409,text_similarity_candidate
+C001,29,PRC_541FEA35A8B645CBA722DDFBFE046D,중재법 일부개정법률안,409,text_similarity_candidate
+C001,29,PRC_58BA80B9B96C46F282F5C6E66DFC22,전자어음의 발행 및 유통에 관한 법률 일부개정법률안,411,text_similarity_candidate
+C001,29,PRC_67B6DBA9BE8F4510A5733CC9A0E6A7,범죄수익은닉의 규제 및 처벌 등에 관한 법률 일부개정법률안,419,text_similarity_candidate
+C001,29,PRC_775D7E08E832444887E5D82EA7B523,인신보호법 일부개정법률안,415,text_similarity_candidate
+C001,29,PRC_7906DF42426E4182B232FD7071515E,가족관계의 등록 등에 관한 법률 일부개정법률안,408,text_similarity_candidate
+C001,29,PRC_809FF28E67F74413AAD3D5FED69791,군사법원법 일부개정법률안,438,text_similarity_candidate
+C001,29,PRC_96D9986C20514657ABD21E3FB86FCC,국가인권위원회법 일부개정법률안,424,text_similarity_candidate
+C001,29,PRC_9956D4447F3D463887023CAED0DFF2,감사원법 일부개정법률안,406,text_similarity_candidate
+C001,29,PRC_A9C52F20239441BB949A499548EEFF,민사집행법 일부개정법률안,409,text_similarity_candidate
+C001,29,PRC_AD29121C95AC42DDA3B422839275C6,공익신탁법 일부개정법률안,410,text_similarity_candidate
+C001,29,PRC_BD0FB67AAEB145B6AE7C7817FDDF45,공익법무관에 관한 법률 일부개정법률안,422,text_similarity_candidate
+C001,29,PRC_BD17E43F2A62404C8DA439110432ED,공장 및 광업재단 저당법 일부개정법률안,408,text_similarity_candidate
+C001,29,PRC_C6A1C887A03044218A833FC5CB6B29,군에서의 형의 집행 및 군수용자의 처우에 관한 법률 일부개정법률안,421,text_similarity_candidate
+C001,29,PRC_C85107D1C0034C0FA3C9D938ED4E34,재한외국인 처우 기본법 일부개정법률안,412,text_similarity_candidate
+C001,29,PRC_CD63EF6A29164154882E604DE5D011,교도작업의 운영 및 특별회계에 관한 법률 일부개정법률안,390,text_similarity_candidate
+C001,29,PRC_D8536194F3AA49F6AE9E549EAB1C14,공증인법 일부개정법률안,407,text_similarity_candidate
+C001,29,PRC_DAFD5F622B8743A59B540D3A040E63,즉결심판에 관한 절차법 일부개정법률안,410,text_similarity_candidate
+C001,29,PRC_E6F5368A5AA942D5B51098C9AF952B,국회도서관법 일부개정법률안,408,text_similarity_candidate
+C001,29,PRC_E9CA36A4DEA645C9A9B1200CEB3489,신탁법 일부개정법률안,444,text_similarity_candidate
+C001,29,PRC_F233787AAED04B44B07171C4D2502D,헌법재판소법 일부개정법률안,457,text_similarity_candidate
+C001,29,PRC_F451FF1C9C274C7D83C567FB887683,범죄피해자 보호법 일부개정법률안,431,text_similarity_candidate
+C002,4,PRC_33315C01961544EC8B76F3E61E55D1,외국법자문사법 일부개정법률안,471,text_similarity_candidate
+C002,4,PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,456,text_similarity_candidate
+C002,4,PRC_BAE2B2C93BCF4E7AAAB0F2380C0604,전자장치 부착 등에 관한 법률 일부개정법률안,460,text_similarity_candidate
+C002,4,PRC_FCE201CFA2534B39BCA242A4327836,정부법무공단법 일부개정법률안,451,text_similarity_candidate
+C003,4,PRC_G2G6R0O5Q0C6T1P3N3V0A2H9T2F6F7,대구경북과학기술원법 일부개정법률안(대안),518,text_similarity_candidate
+C003,4,PRC_M2U6F0R5R0T6P1O3L2E9C3Y3U4P9L3,광주과학기술원법 일부개정법률안(대안),518,text_similarity_candidate
+C003,4,PRC_U2I6R0O5H0W6E1E3W3F1D1C5R7C9G4,울산과학기술원법 일부개정법률안(대안),519,text_similarity_candidate
+C003,4,PRC_U2N6D0P5W0B6D1Y3D3X2M0I7K8C5H5,한국과학기술원법 일부개정법률안(대안),519,text_similarity_candidate
+C004,2,PRC_E2F6D0E9C2C2L1J9J3H2J2H7H0P6P9,국가공무원법 일부개정법률안,466,text_similarity_candidate
+C004,2,PRC_R2P6Q0M9K2L2J1J9I3J1Q4R2Q3O9O0,지방공무원법 일부개정법률안,465,text_similarity_candidate
+C005,2,PRC_L2J6K0I9J0H8P1Q7O5O0N3O8M3U0U7,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,346,text_similarity_candidate
+C005,2,PRC_L2L6K0K9J1J0H1Q6Q0O2P5O1O1M2N5,제9회 전국동시지방선거 투표용지 부족 사태 등 국민참정권 침해 의혹 진상규명을 위한 특별검사의 임명 등에 관한 법률 일부개정법률안,336,text_similarity_candidate
+C006,1,ARC_Q2L6C0M8G2A6X1M1L3K7C0E2Q3W8L2,기업부설연구소등의 연구개발 지원에 관한 법률 일부개정법률안,226,text_similarity_candidate
+C007,1,ARC_S2T4D1U1R2W8P1N0Q0B2Q4S8Y0F0M0,국가안보기술연구원법안,1078,text_similarity_candidate
+C008,1,ARC_U2I4P1R0Z1Y6A1Z0B2N6M1F5O3O3O8,가족친화 사회환경의 조성 촉진에 관한 법률 일부개정법률안,157,text_similarity_candidate
+C009,1,ARC_Y2I4N0R9I3J0Z1Z8C0H4S2O2N2C8C0,도시와 농어촌 간의 교류촉진에 관한 법률 일부개정법률안,223,text_similarity_candidate
+C010,1,ARC_Z2R4S0U7E1B2N1F5H4C1W1Y6Z9J6Y8,항만공사법 일부개정법률안,291,text_similarity_candidate
+C011,1,PRC_0054902AFB6E4F7490169B3D345758,서남권투자공사 설립 및 운영에 관한 법률안,2247,text_similarity_candidate
+C012,1,PRC_0554895E8DEB4E318B88124EB12B44,디자인보호법 일부개정법률안,416,text_similarity_candidate
+C013,1,PRC_05C21C79DDEF489ABF677F6AA6B937,의료사고 피해구제 및 의료분쟁 조정 등에 관한 법률 일부개정법률안,565,text_similarity_candidate
+C014,1,PRC_13D13E5C1AC146229BE09AA0DE44EB,독점규제 및 공정거래에 관한 법률 일부개정법률안,1075,text_similarity_candidate
+C015,1,PRC_14C22952E31745698689A63C67152C,원전 인공지능의 개발 촉진 및 안전관리에 관한 법률안,2514,text_similarity_candidate
+C016,1,PRC_1B5F574C1632478EABE4C11D7CC61C,환자기본법 일부개정법률안,406,text_similarity_candidate
+C017,1,PRC_1EA54D8EDC98413FADB278A5D04F5D,지방교육재정교부금법 일부개정법률안,466,text_similarity_candidate
+C018,1,PRC_21FD1146132C4FAA9352A006EBF1DD,소방공무원 보건안전 및 복지 기본법 일부개정법률안,449,text_similarity_candidate
+C019,1,PRC_25D10CCE6F0A47A58768790086B9EC,대한민국국기법 일부개정법률안,406,text_similarity_candidate
+C020,1,PRC_28975E3D0EBC4070A0E632E1C00B17,독점규제 및 공정거래에 관한 법률 일부개정법률안,1232,text_similarity_candidate
+C021,1,PRC_28C5662B6BFC4229A3F4DAAFBA1562,인공지능 데이터센터 산업 진흥에 관한 특별법 일부개정법률안,542,text_similarity_candidate
+C022,1,PRC_33560E1F59DA41F9859195B9DD97C6,소방공무원법 일부개정법률안,302,text_similarity_candidate
+C023,1,PRC_36C55437D5F54FFBB2C06FCD70FFEC,가정폭력범죄의 처벌 등에 관한 특례법 일부개정법률안,973,text_similarity_candidate
+C024,1,PRC_3AF4E3E849264FCF8E4BB3423F4392,자발적 탄소시장법안,1935,text_similarity_candidate
+C025,1,PRC_3F65E871A6874156932819F950AA73,전통시장 및 상점가 육성을 위한 특별법 일부개정법률안,504,text_similarity_candidate
+C026,1,PRC_43997ECF2D7D472E93A944B367E809,전기통신사업법 일부개정법률안,435,text_similarity_candidate
+C027,1,PRC_48B81CEE9729434880C43C655CDA00,조세특례제한법 일부개정법률안,413,text_similarity_candidate
+C028,1,PRC_49AA020A42C24ADBA2B8744F28EAAF,전기통신사업법 일부개정법률안,817,text_similarity_candidate
+C029,1,PRC_4C0B3241FCE5475A993619E4A83CAE,양성평등기본법 일부개정법률안,468,text_similarity_candidate
+C030,1,PRC_5593160108654E1F9D8E7F173242B1,중소기업 인력지원 특별법 일부개정법률안,436,text_similarity_candidate
+C031,1,PRC_5BB858C7F1AE4EF2A1E169E6A25728,점자법 일부개정법률안,431,text_similarity_candidate
+C032,1,PRC_5C338791E86B4A0A90A20835BB74E3,제대군인지원에 관한 법률 일부개정법률안,456,text_similarity_candidate
+C033,1,PRC_5EE530A04BED4446973D6E52ADD6E0,식품위생법 일부개정법률안,390,text_similarity_candidate
+C034,1,PRC_5F25976A2C1740D4B570ED9F4B7216,산업 디지털 전환 및 인공지능 활용 촉진법 일부개정법률안,451,text_similarity_candidate
+C035,1,PRC_6149BC44A8C34883BFFB0F8BFAF521,전기통신사업법 일부개정법률안,498,text_similarity_candidate
+C036,1,PRC_62085FDF08494F4197FA4CDA71B634,사회복지사업법 일부개정법률안,568,text_similarity_candidate
+C037,1,PRC_63D0429FCCEA441CB891C3E489E01D,지역방송발전지원 특별법 일부개정법률안,404,text_similarity_candidate
+C038,1,PRC_7157A0C3241A49BCA906D08A853A01,건축법 일부개정법률안,630,text_similarity_candidate
+C039,1,PRC_72908590D19448ED8CEA83FBA23616,재외국민보호를 위한 영사조력법 일부개정법률안,339,text_similarity_candidate
+C040,1,PRC_755431A328724C28B3BF10EA7E4BC0,가정폭력방지 및 피해자보호 등에 관한 법률 전부개정법률안,1301,text_similarity_candidate
+C041,1,PRC_76906B05D9BF477899FAD1D984D4DD,기간제 및 단시간근로자 보호 등에 관한 법률 일부개정법률안,454,text_similarity_candidate
+C042,1,PRC_7AA09AA0B02A496491EEA442D645E0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,453,text_similarity_candidate
+C043,1,PRC_7CA041118D014FA9973A3B4EEDD062,방송미디어통신위원회의 설치 및 운영에 관한 법률 일부개정법률안,510,text_similarity_candidate
+C044,1,PRC_8107517D822D47B2B57FBFA2672612,금융소비자 보호에 관한 법률 일부개정법률안,424,text_similarity_candidate
+C045,1,PRC_823587DEDBE94870B9A76B7C24DBD2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,565,text_similarity_candidate
+C046,1,PRC_8377F93BD92040B1B28C42935DDED2,하천법 일부개정법률안,488,text_similarity_candidate
+C047,1,PRC_87021D4418674B1D8012760E47172D,전파법 일부개정법률안,463,text_similarity_candidate
+C048,1,PRC_876D0B8D724B411D983E800B91A480,조세특례제한법 일부개정법률안,564,text_similarity_candidate
+C049,1,PRC_88C2C80031484BA49822F2ACCF1F52,성매매알선 등 행위의 처벌에 관한 법률 일부개정법률안,595,text_similarity_candidate
+C050,1,PRC_9297E93F65CD4AD78809D8A6DE1FB9,조세특례제한법 일부개정법률안,495,text_similarity_candidate
+C051,1,PRC_974F5E9BB1444132804E4850332AD9,조세특례제한법 일부개정법률안,353,text_similarity_candidate
+C052,1,PRC_9B50E89F58B9415584E02B7189D014,가정폭력범죄의 처벌 등에 관한 특례법 전부개정법률안,1596,text_similarity_candidate
+C053,1,PRC_9FABDAF66B724B40835153C4290125,제대군인지원에 관한 법률 일부개정법률안,406,text_similarity_candidate
+C054,1,PRC_A2B6A0Y5Y1W4X1F1E1E2C0D3C1K6K7,피지컬 인공지능 개발 촉진 및 지원에 관한 특별법안,3012,text_similarity_candidate
+C055,1,PRC_A2I6J0H7I0G6G1F0B1B2A3A2Y2X8Y5,우편법 일부개정법률안,388,text_similarity_candidate
+C056,1,PRC_A2Y6Z0Y4Y2G1F1F0D4E8D3D2L3L1J1,국민건강보험법 일부개정법률안,541,text_similarity_candidate
+C057,1,PRC_A2Z4Y1G0H3G0E1D3T2R8S3H8G9F4D7,도서관법 일부개정법률안,305,text_similarity_candidate
+C058,1,PRC_A3F6DF238AD741EF9F07F7EDA9890C,무형유산의 보전 및 진흥에 관한 법률 일부개정법률안,455,text_similarity_candidate
+C059,1,PRC_AA22E0102B4B47FA98B8FB7EE74413,국토의 계획 및 이용에 관한 법률 일부개정법률안,335,text_similarity_candidate
+C060,1,PRC_B13249EE9E27483E96C9B12CAB06A4,중소기업진흥에 관한 법률 일부개정법률안,481,text_similarity_candidate
+C061,1,PRC_B2A4Y0Z6H1I2G1G1F1D7D0M3M6K0J1,감염병의 예방 및 관리에 관한 법률 일부개정법률안,329,text_similarity_candidate
+C062,1,PRC_B2A6B0Z8Z2Y8Z1G4H2G9E2E7C3E4L8,국가연구개발혁신법 일부개정법률안,972,text_similarity_candidate
+C063,1,PRC_B2B6K0K5T0X6A1G3J2R8G3O6F8O9D3,과학기술분야 정부출연연구기관 등의 설립·운영 및 육성에 관한 법률 일부개정법률안(대안),1128,text_similarity_candidate
+C064,1,PRC_B2B6Y0Y3W0X6V1W5U1C3C1B2B7A9A7,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,444,text_similarity_candidate
+C065,1,PRC_B2C4B0J7I2H5F1B5C2B9Z3Y6N6J3H8,방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안,510,text_similarity_candidate
+C066,1,PRC_B2Y4X0G7D1C8L1K6I0C3C5B2H7G5G8,문화산업진흥 기본법 일부개정법률안,457,text_similarity_candidate
+C067,1,PRC_B2Z5A1Z2G1H1F1G1E0F2D3E8L6K2L5,국회법 일부개정법률안,367,text_similarity_candidate
+C068,1,PRC_B2Z6B0I9J1H1H1G5E1F3N5O5M6M9L0,조세특례제한법 일부개정법률안,446,text_similarity_candidate
+C069,1,PRC_B668A222BF9B4C1EA9631B8DC4BA52,국가연구개발혁신법 일부개정법률안,559,text_similarity_candidate
+C070,1,PRC_B916160F46A747C49D3CC245289301,대·중소기업 상생협력 촉진에 관한 법률 일부개정법률안,473,text_similarity_candidate
+C071,1,PRC_BC41BCAEA1C64683BD5E8EA79B6575,집합건물의 소유 및 관리에 관한 법률 일부개정법률안,484,text_similarity_candidate
+C072,1,PRC_BEC4E228C5814198A5218F26AEFD02,인공지능 데이터센터 산업 진흥에 관한 특별법 일부개정법률안,486,text_similarity_candidate
+C073,1,PRC_C1C82FF68D614550A09A9605544601,야생생물 보호 및 관리에 관한 법률 일부개정법률안,1733,text_similarity_candidate
+C074,1,PRC_C2B5Z0A8J2H6G1E5A0Z8A5Y1X2F3E5,과학기술분야 정부출연연구기관 등의 설립·운영 및 육성에 관한 법률 일부개정법률안,349,text_similarity_candidate
+C075,1,PRC_C2B6B0J7H0I9G1H7F0G3N4M7N3L3L5,전기통신사업법 일부개정법률안,1067,text_similarity_candidate
+C076,1,PRC_C424A8CC5A2B4A1FA86F8EA2DD72FE,산림보호법 일부개정법률안,437,text_similarity_candidate
+C077,1,PRC_C5471BB8B1CB4013BC3BA2E55B77C2,공공주택 특별법 일부개정법률안,333,text_similarity_candidate
+C078,1,PRC_C5A2D52E82064D9FA49C88BF06A9BD,조세특례제한법 일부개정법률안,675,text_similarity_candidate
+C079,1,PRC_C8756565EFB043F683575F6817938C,환자기본법 일부개정법률안,425,text_similarity_candidate
+C080,1,PRC_CA81F1D3F67449929036626248E853,지방주도성장과 지역상생을 위한 초광역권전략산업특구 지정 및 운영에 관한 특별법안,4078,text_similarity_candidate
+C081,1,PRC_CDABD64513DD4903B0F3398CF4FEE8,국유재산특례제한법 일부개정법률안,486,text_similarity_candidate
+C082,1,PRC_CEBC1B984C1D4665B67880ED3BBB5D,분산에너지 활성화 특별법 일부개정법률안,498,text_similarity_candidate
+C083,1,PRC_CECEA288D5FC416E9056CBD4B54511,조세특례제한법 일부개정법률안,980,text_similarity_candidate
+C084,1,PRC_D1EFEAEAD4A246E0B54E18703E9DA4,한국광해광업공단법 일부개정법률안,1819,text_similarity_candidate
+C085,1,PRC_D2B6C0K9K0J3J1I5I5G6P3P2N5O4M4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,426,text_similarity_candidate
+C086,1,PRC_D2C4A0A9W2V5U1A0Z0Y6X0F0E6D0C7,지방교육자치에 관한 법률 일부개정법률안,392,text_similarity_candidate
+C087,1,PRC_D2E6C0B9B2Z1A1I7J1H7H1G5G4F3T8,특별감찰관법 일부개정법률안,622,text_similarity_candidate
+C088,1,PRC_D2L6K0K6I1J2H1I1Q5O9P0N7O5M1N0,한국방송공사법안,442,text_similarity_candidate
+C089,1,PRC_D5B89317CEDA4EE9A6CF1372B102CB,양성평등기본법 일부개정법률안,428,text_similarity_candidate
+C090,1,PRC_D62D6312E8E84F74AEAD29016BBF73,농산어촌 늘봄학교 지원에 관한 법률안,846,text_similarity_candidate
+C091,1,PRC_E2D4B0C8A0B1J1J6H5I6H4F0F4N3O3,주차장법 일부개정법률안,486,text_similarity_candidate
+C092,1,PRC_E2D6I0Q5P2M1V1U8S5S7M0L8V1U8A4,방송광고판매대행 등에 관한 법률 일부개정법률안,1076,text_similarity_candidate
+C093,1,PRC_E2E5D1D2B0C8A1W5X2V2V4T9V4T2T2,여수ㆍ순천 10ㆍ19사건 진상규명 및 희생자 명예회복에 관한 특별법 일부개정법률안,596,text_similarity_candidate
+C094,1,PRC_E2E5M1K1L1J8K1I2J1R5R1P4O4P1N4,개인정보 보호법 일부개정법률안,1055,text_similarity_candidate
+C095,1,PRC_E2F6N0L6M2K5L1J7J0F4E5E7C4D7B4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,727,text_similarity_candidate
+C096,1,PRC_E2L5M0K9J2J9R1R5P4R3P4P6N6O1K2,배달플랫폼 거래 공정화에 관한 법률안,1270,text_similarity_candidate
+C097,1,PRC_E3C58D5B149E4817AC479773A483FF,생명공학육성법 일부개정법률안,388,text_similarity_candidate
+C098,1,PRC_E48AA5FD728149A898B5F4B2B172EB,국가자원안보 특별법 일부개정법률안,2080,text_similarity_candidate
+C099,1,PRC_EBF4A34D38CA4AD38F8D201337BD60,국회법 일부개정법률안,424,text_similarity_candidate
+C100,1,PRC_EC05DEF171F44E9F83C61649FF472C,학용품의 탄소발자국 표시 의무화에 관한 법률안,679,text_similarity_candidate
+C101,1,PRC_ECE07F5DB5F343059B4AAA475885AE,교육환경 보호에 관한 법률 일부개정법률안,506,text_similarity_candidate
+C102,1,PRC_ED2E2CBBC0724C3CAB96EE309F1C9D,한국주택금융공사법 일부개정법률안,517,text_similarity_candidate
+C103,1,PRC_EFDFE562C1D14F03AB6C64D9B735B3,전기통신사업법 일부개정법률안,951,text_similarity_candidate
+C104,1,PRC_F2D5E0C2Y2Y8W1Y4W2W9V4D0D4C2C0,12ㆍ29여객기참사 피해구제 및 지원 등을 위한 특별법안,2199,text_similarity_candidate
+C105,1,PRC_F2L6K0J5Q1P9O0W9W3S5R0Y8X6W2V2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,1112,text_similarity_candidate
+C106,1,PRC_F2M6N0L6K1K5I1J5R0S7Q5P8P5N5O5,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,438,text_similarity_candidate
+C107,1,PRC_F5DACEBA450C4358B801176C6B8B9D,전파법 일부개정법률안,530,text_similarity_candidate
+C108,1,PRC_F69420BC517444C4AFC8C2157EDEC8,강원과학기술원법안,1881,text_similarity_candidate
+C109,1,PRC_FD179193A1FA455ABCE7CD5AF37AE7,건설산업기본법 일부개정법률안,263,text_similarity_candidate
+C110,1,PRC_G2C6C0B6Z1A8Y1Y1H5H6F0E9F5D4D4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,388,text_similarity_candidate
+C111,1,PRC_G2C6R0R5Q0J6O1W4U5H2T3E9F6Q6B9,방사선 및 방사성동위원소 이용진흥법 일부개정법률안(대안),302,text_similarity_candidate
+C112,1,PRC_G2E5F0D9E2C3C1Y8X4X7V2W4U1V6D2,산업안전보건법 일부개정법률안,604,text_similarity_candidate
+C113,1,PRC_G2E6F0E3M1L9J1K6P2N7O0N4V8U7S9,집합건물의 소유 및 관리에 관한 법률 일부개정법률안,524,text_similarity_candidate
+C114,1,PRC_G2F6D0E9C1C6L1L5J0K6J1H5H2P7Q2,한국해양과학기술원법 일부개정법률안,461,text_similarity_candidate
+C115,1,PRC_G2F6N0L3K3I1J1S6Q4P4O1J1K0Q1Z6,학교폭력예방 및 대책에 관한 법률 일부개정법률안,342,text_similarity_candidate
+C116,1,PRC_G2G5E0F2D2L8M1K6K1J3K5I5I5E8D7,12ㆍ29여객기참사 피해자 권리보장과 진상규명 및 재발방지를 위한 특별법안,941,text_similarity_candidate
+C117,1,PRC_G2G6E0D6E2L5M1K7L4J8K1I0Q5R1P0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,902,text_similarity_candidate
+C118,1,PRC_G2H6P0O6O2M4N1L5M4U8S2T2R5S6Q4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,449,text_similarity_candidate
+C119,1,PRC_G2I6G0G4F1M5N1L4M1K5L3J4F3G2E6,울산과학기술원법 일부개정법률안,570,text_similarity_candidate
+C120,1,PRC_G2N6O0M7N2L8M1K4G0H9F4F7E7E3D6,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,810,text_similarity_candidate
+C121,1,PRC_G2O6M0N6M2L2S1R7S5R9P4L4M0L8J9,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,729,text_similarity_candidate
+C122,1,PRC_H2G6U0T5S1H9B0A9Z3H3H3D9M3L7J6,주식회사 등의 외부감사에 관한 법률 일부개정법률안,845,text_similarity_candidate
+C123,1,PRC_H2H5F1G2E0F3D1L6M5J2H4I7Q9Q3P0,공직선거법 일부개정법률안,921,text_similarity_candidate
+C124,1,PRC_H2H6G0E7F2D9E1Z7A4Y5X4X1V3W9E7,방송통신발전 기본법 일부개정법률안,711,text_similarity_candidate
+C125,1,PRC_H2I6G0F6F1E8E1M1N5L4K4K6I9J3Q6,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,451,text_similarity_candidate
+C126,1,PRC_H2U6Q0E5P0Y6Q1J6N2U9R0D1M0S4X1,방송법 일부개정법률안(대안),1807,text_similarity_candidate
+C127,1,PRC_I2G5G0P2P2N1O1N1L1L8H5I6G9G2F4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,481,text_similarity_candidate
+C128,1,PRC_I2G5H0P9N2O5M1N2L2M1U3U7S5T1S0,개인정보 보호법 일부개정법률안,748,text_similarity_candidate
+C129,1,PRC_I2G6H0F6E1E8A1A1Z5Z1X0W8X5E0F1,과학기술분야 정부출연연구기관 등의 설립·운영 및 육성에 관한 법률 전부개정법률안,962,text_similarity_candidate
+C130,1,PRC_I2H5C1L2T0K4O1G5F1O7V3B6R8A0X5,반도체산업 경쟁력 강화 및 지원에 관한 특별법안(대안),1121,text_similarity_candidate
+C131,1,PRC_I2J6H0I7G2G2D1B3B3Z9A1Z7Z3H0H3,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,506,text_similarity_candidate
+C132,1,PRC_I2R6Q0P5O2K1H1G9O0N0K1T1R6R5P9,전기통신사업법 일부개정법률안,918,text_similarity_candidate
+C133,1,PRC_J2G6P0N3L2T7U1S3R5M5L4K7J7R1Q6,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,438,text_similarity_candidate
+C134,1,PRC_J2H6I0G8H0G3N1O7M5N0L3M9K2S2T3,군인복지기본법 일부개정법률안,380,text_similarity_candidate
+C135,1,PRC_J2K6I0J3H1H0F1O5O0M7N2L9M5K5L8,조세특례제한법 일부개정법률안,481,text_similarity_candidate
+C136,1,PRC_J2K6S0S7R1S5Q0Q9P2X4X4V5W8V6V9,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,646,text_similarity_candidate
+C137,1,PRC_K2F6E0D3B2C3K1J3J3Q3P0Q8P3N6V7,공직선거법 일부개정법률안,802,text_similarity_candidate
+C138,1,PRC_K2I6J0H7I1G0C1C4B5B4A3A3Y2Z9H1,지역방송발전지원 특별법 일부개정법률안,612,text_similarity_candidate
+C139,1,PRC_K2J6I0Q6L0S4Q1Q6P0X8W4T1C8Q6Z9,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,425,text_similarity_candidate
+C140,1,PRC_K2J6J0H6G1G7O1P5N4O2M1L5L7T8T4,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,834,text_similarity_candidate
+C141,1,PRC_K2J6P0O5Q2P1O1I8H2G4P1O1L0T2R4,방송법 일부개정법률안,641,text_similarity_candidate
+C142,1,PRC_K2K5J0H6I0G4G2O0P1N5O4N9L3L5T8,경북·경남·울산 초대형산불 피해구제 및 지원 등을 위한 특별법안,1755,text_similarity_candidate
+C143,1,PRC_K2L6T0T8S2Q1R1P0Q3X4Y5X0V1V5U6,방송통신발전 기본법 일부개정법률안,831,text_similarity_candidate
+C144,1,PRC_K2W6X0A5R0U6L1A3B2R7J1J6G6B7R8,국가연구개발혁신법 일부개정법률안(대안),1151,text_similarity_candidate
+C145,1,PRC_L2J4K1F1G1E2F1D0E1C4K0L4J5J1I1,초·중등교육법 일부개정법률안,336,text_similarity_candidate
+C146,1,PRC_L2J6K0I1J0R8R1Q4Q0O5N5O9V8W5V7,인공지능 기본사회 및 국민권리 보장에 관한 법률안,1905,text_similarity_candidate
+C147,1,PRC_L2K6K0I7J2H2D0E9C0D1B4B9A8I0I7,형사소송법 일부개정법률안,1192,text_similarity_candidate
+C148,1,PRC_L2K6K0J8F0F3D1E7D5D1C2J7K3J6J2,여객자동차 운수사업법 일부개정법률안,479,text_similarity_candidate
+C149,1,PRC_L2L6J0I9J1E5F1D4E0C1D5B9B3K4I0,국군포로의 송환 및 대우 등에 관한 법률 일부개정법률안,432,text_similarity_candidate
+C150,1,PRC_L2M6K0L8J1J0R1Q6Q4P7P4N8O2K2J3,인공지능 전환 대응을 위한 기본사회법안,1994,text_similarity_candidate
+C151,1,PRC_L2Q6X0W6W1C7B1A5H3G2F0D8C0J4I5,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,738,text_similarity_candidate
+C152,1,PRC_L2T4T0S9Q1R9P1Q5X0Y7W1X2V4W9U1,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,1015,text_similarity_candidate
+C153,1,PRC_M2L6J0J2R0S9Q0R9P1Q6O5K8K8J5K3,한미 전략적 투자 관리를 위한 특별법안,1652,text_similarity_candidate
+C154,1,PRC_M2L6T0S7R0S3Q1M0L0K4I0J1R9P1P5,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,593,text_similarity_candidate
+C155,1,PRC_M2M6U0V7T0U8S1T2R3Z4A0Y6Z9X5X3,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,644,text_similarity_candidate
+C156,1,PRC_N2L5K0L1S2T1S1S8Q0P0U1U1Q9Q1P6,식품위생법 일부개정법률안,832,text_similarity_candidate
+C157,1,PRC_N2L6L0K3G1G3E1F4D3E9D0D2L2J9K7,방송법 일부개정법률안,1637,text_similarity_candidate
+C158,1,PRC_N2M4L0R9Q2P4O1K3K4I8P3N4M0L0U8,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,477,text_similarity_candidate
+C159,1,PRC_N2M6L0L6K1G9F1F0E4C2L0J3K5J0H6,소형모듈원자로 개발 촉진 및 지원에 관한 특별법 일부개정법률안,635,text_similarity_candidate
+C160,1,PRC_N2O5M0L4L0T3U1S0S2R8S1Q9Q6Y9X8,울산·경북·경남 초대형산불 피해구제 및 지원 등을 위한 특별법안,2148,text_similarity_candidate
+C161,1,PRC_N2O6M0N7V2V7U1S0T2R6S1N9O5M6L0,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,474,text_similarity_candidate
+C162,1,PRC_N2V5V0U4V2T9T1S5A4A2Y2Z5Y8Y8X8,국가정보원법 일부개정법률안,442,text_similarity_candidate
+C163,1,PRC_N2V5W1U0U3T1T0S9S2O0O2N0N9M1K8,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,712,text_similarity_candidate
+C164,1,PRC_O2K4A1L1L2Z5P1B7I0A4R2Q3E3Y4V4,디지털포용법안(대안),879,text_similarity_candidate
+C165,1,PRC_O2K6L0J7K1I5G1H0P4P9N2O8N1N3M7,과학기술분야 정부출연연구기관 등의 설립·운영 및 육성에 관한 법률 일부개정법률안,403,text_similarity_candidate
+C166,1,PRC_O2M4U0V8T2T2R1S6R4R8Z4Y1Y2W0X7,남북 이산가족 생사확인 및 교류 촉진에 관한 법률 일부개정법률안,417,text_similarity_candidate
+C167,1,PRC_O2M6N0D8B2C8A1B6Z3A9H3G3H8F7F8,음악산업진흥에 관한 법률 일부개정법률안,577,text_similarity_candidate
+C168,1,PRC_O2Q6O0O3W1X2V1T0U3S7T3B8B8Z8A3,조세특례제한법 일부개정법률안,394,text_similarity_candidate
+C169,1,PRC_O2T6W0O4P1J0G1R0M4Q5A1X0Q2L4O3,방위산업 발전 및 지원에 관한 법률 일부개정법률안(대안),1899,text_similarity_candidate
+C170,1,PRC_O2V5W1U2V2T9U1S7T0O9N5O1M8M5K4,골재채취법 일부개정법률안,286,text_similarity_candidate
+C171,1,PRC_P2K6L0J3K1I2J1H3P5Q9O1P1N8O8M9,방송법 일부개정법률안,474,text_similarity_candidate
+C172,1,PRC_P2N6N0M3K1L1T0T9R1S0Q4R8P3Q7Y4,특허법 일부개정법률안,1053,text_similarity_candidate
+C173,1,PRC_P2N6W0T6S0B8Z1Z2X4E0D1C5Z3H2G1,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,427,text_similarity_candidate
+C174,1,PRC_P2O4V1W0V1V7T1U6T0A8B4Z9A6Y5Z0,유통산업발전법 일부개정법률안,681,text_similarity_candidate
+C175,1,PRC_P2P4L0M6K1I2J1H5I1P6Q3P3P1N2O0,물의 재이용 촉진 및 지원에 관한 법률 일부개정법률안,449,text_similarity_candidate
+C176,1,PRC_P2T4S1T0B3A1Y1W1F1G7E5D9B9C2Z7,예비군법 일부개정법률안,653,text_similarity_candidate
+C177,1,PRC_Q2M5V0U9T0S3A0Z9W2E5D5C2B3X5W2,노동조합 및 노동관계조정법 일부개정법률안,570,text_similarity_candidate
+C178,1,PRC_Q2P6N0O9M1M4V1V7T0U6T4R5R0Z8A0,전북과학기술원법안,1833,text_similarity_candidate
+C179,1,PRC_Q2R6S0E8Z1U2I0V7J4P0E1A4P0N7C9,기후위기 적응 및 회복력 강화에 관한 법률안(대안),1778,text_similarity_candidate
+C180,1,PRC_Q2Z6Y0F6D0D4B1Y6X0W7U4E9M5L4I3,전기통신사업법 일부개정법률안,464,text_similarity_candidate
+C181,1,PRC_R2A5Y0Y4X1X5W1E0E3C2D1C4C2A8B0,군사기지 및 군사시설 보호법 일부개정법률안,301,text_similarity_candidate
+C182,1,PRC_R2H5F0C8L0K7O1L6K2T5R0O4X7V0U3,관세법 일부개정법률안,399,text_similarity_candidate
+C183,1,PRC_R2P6Q0O9P1L7J1J0H0J0H4H2P7O8O0,국가연구시설·장비의 관리 및 활용 등에 관한 법률안,1787,text_similarity_candidate
+C184,1,PRC_R2Q4Y0X6W2U6V1R3Q5O4N0V0W8U8T2,인공지능 개발 및 이용 등에 관한 법률안,1764,text_similarity_candidate
+C185,1,PRC_R2Q6Y0V6U1D8C1Y0H0W4F0C0B7K2H2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,580,text_similarity_candidate
+C186,1,PRC_R2S5Q1R2P0P8O1W6W5U3V5T6U9S3T5,한미 전략적 투자 관리를 위한 특별법안,1180,text_similarity_candidate
+C187,1,PRC_R2S6A0B7Z2Y9Y1W5X3F0F3E8C9D8B9,국가연구개발사업 등의 성과평가 및 성과관리에 관한 법률 일부개정법률안,1488,text_similarity_candidate
+C188,1,PRC_R2S6Q0O7P0N8O0W9W3V2T2U4S7T1O8,원자력 진흥법 일부개정법률안,527,text_similarity_candidate
+C189,1,PRC_R2X4J0R9O3L0E1L1F3A1T5X7T9S5N0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안(대안),766,text_similarity_candidate
+C190,1,PRC_R2Z6A0Y8Z0X3Y1W7X4S0R2R2P4Q9O0,지방자치분권 및 균형성장에 관한 특별법 일부개정법률안,442,text_similarity_candidate
+C191,1,PRC_S2A4B0Z8X0Y8W1X6F2F9E2E0D3B5C9,성폭력방지 및 피해자보호 등에 관한 법률 일부개정법률안,519,text_similarity_candidate
+C192,1,PRC_S2A6Y0Z2X2X3W1X0S0T8R5S2Q2O9P4,기후위기 대응을 위한 탄소중립ㆍ녹색성장 기본법 일부개정법률안,783,text_similarity_candidate
+C193,1,PRC_S2Q6Q0O7P0X7Y1W5W0V6T2U2C8C3B9,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,407,text_similarity_candidate
+C194,1,PRC_S2R6Y0Z6X1Y2W1X1V5D7E5C6D2B7C3,시청각미디어서비스법안,1689,text_similarity_candidate
+C195,1,PRC_S2S6Q0Z7Z2X2Y0W9V0W2D3E9D8D2B8,방송미디어통신위원회의 설치 및 운영에 관한 법률 일부개정법률안,1021,text_similarity_candidate
+C196,1,PRC_S2S6R0S7Z2A1Y1X0X2V9W3E1F2D0D1,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,698,text_similarity_candidate
+C197,1,PRC_S2T4R0Q9Q0O6P1F4G0E9E0D0B8C3J1,소송촉진 등에 관한 특례법 일부개정법률안,887,text_similarity_candidate
+C198,1,PRC_S2V6V0B5Z0M6V1I6A3K0F3I4S8V9V3,방송통신발전 기본법 일부개정법률안(대안),800,text_similarity_candidate
+C199,1,PRC_T2P6P0O7O0N8N1L7M1U3S4T9S3S3Q2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,446,text_similarity_candidate
+C200,1,PRC_T2R5Q0Q2Y1Z0X1Y4W5X3V5D1D8C1D5,정보통신 진흥 및 융합 활성화 등에 관한 특별법 일부개정법률안,569,text_similarity_candidate
+C201,1,PRC_T2R5S0Q6P0P5X0Y9W1W1V3V0U7C4C1,디지털자산기본법안,1886,text_similarity_candidate
+C202,1,PRC_T2S5Q0C3F0D5D1P6X1M8U1R3G9O1Y9,아이돌봄 지원법 일부개정법률안(대안),1389,text_similarity_candidate
+C203,1,PRC_T2U6T0O9P0N8N1M4N4L5L0U0S4S6Q8,인공지능 및 데이터 기반 행정 활성화에 관한 법률 일부개정법률안,416,text_similarity_candidate
+C204,1,PRC_U2C6D0B9A0A2Y1Z6H4I3G3E0F8D1D0,국가연구개발혁신법 일부개정법률안,558,text_similarity_candidate
+C205,1,PRC_U2C6D0B9C2A3B1Z7H3I3G4G5F6G7E5,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,496,text_similarity_candidate
+C206,1,PRC_U2S6Q0R9P0Q3X1Y0X3X7V2W2V0C1D4,연구실 안전환경 조성에 관한 법률 일부개정법률안,542,text_similarity_candidate
+C207,1,PRC_U2V4T0T6S1S1A1Z7Z3X2Y4W1X0F5D9,서민의 금융생활 지원에 관한 법률 일부개정법률안,473,text_similarity_candidate
+C208,1,PRC_V2T5U1S1T2A4C1A1A2Y8Z0Y2F9G8E9,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,1043,text_similarity_candidate
+C209,1,PRC_V2U6U0C7D2B8B0A9Y2Z7H5H1G0E2F8,우편법 일부개정법률안,332,text_similarity_candidate
+C210,1,PRC_V2V6T0A5Z2Y6X1A5A2Z1F4E0D7M3L4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,1670,text_similarity_candidate
+C211,1,PRC_V2V6U0C8C0B6B1A2A2Y1H5H6F0G4E2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,448,text_similarity_candidate
+C212,1,PRC_W2C6B0A5Z1I9E0I9F3O7N0M7G4F2E2,위치정보의 보호 및 이용 등에 관한 법률 일부개정법률안,1220,text_similarity_candidate
+C213,1,PRC_W2E6E0D9E0C2C1A7B0J6I3I1G9H8F0,비급여항목 관리에 관한 법률안,1723,text_similarity_candidate
+C214,1,PRC_W2U5V1D2E0C8C1B3B4Z1I2I9G3H8F8,12·29여객기참사 피해구제 및 지원 등을 위한 특별법 일부개정법률안,494,text_similarity_candidate
+C215,1,PRC_W2U6V0T8U1S8A1B8Z2Z3Y3Z2X7X3F7,방송법 일부개정법률안,479,text_similarity_candidate
+C216,1,PRC_W2V6K0K5I2H1N1M9L0T2T0R4Q0Y4X1,연구개발특구의 육성에 관한 특별법 일부개정법률안,591,text_similarity_candidate
+C217,1,PRC_W2W6T0T9R1S4Q1P0P4X0X5W2X0V7T1,전기통신사업법 일부개정법률안,617,text_similarity_candidate
+C218,1,PRC_W2X6V0W6E2C9D1B0C0A3B5I2H1I1G3,형의 집행 및 수용자의 처우에 관한 법률 일부개정법률안,425,text_similarity_candidate
+C219,1,PRC_X2F4G1F0J0R8Q1R5P5O1K2J8H9G4H4,아동·청소년의 성보호에 관한 법률 일부개정법률안,204,text_similarity_candidate
+C220,1,PRC_X2W5U1V1C0D7C1C7A5B4A5H5I7G9H0,산림재난방지법 일부개정법률안,305,text_similarity_candidate
+C221,1,PRC_X2W6U0U4C2B3Z1Y5Z4H5F2G4E0F7D9,유아교육법 일부개정법률안,504,text_similarity_candidate
+C222,1,PRC_Y2G6F0F8E2E1C1D4L4L6K1I0J5H4I6,미디어교육지원법안,1296,text_similarity_candidate
+C223,1,PRC_Y2V6U0D5B2Y2C1B3Z3V5U2R1A6X4W6,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,368,text_similarity_candidate
+C224,1,PRC_Y2W6X0V1W2E6E2C1D1B8A4A1I1J7H0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,518,text_similarity_candidate
+C225,1,PRC_Y2X4U0S7H1G9A1Z3Y3X3F3C8B3K3M6,조세특례제한법 일부개정법률안,651,text_similarity_candidate
+C226,1,PRC_Y2Y6W0X3V0W3U1U6D1D9B5C4A7Z7Z0,전북특별자치도 설치 및 글로벌생명경제도시 조성을 위한 특별법 일부개정법률안,593,text_similarity_candidate
+C227,1,PRC_Z2A6Y0Z7X1Y5W0E9E2D0E3C2C3B5J1,인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 일부개정법률안,627,text_similarity_candidate
+C228,1,PRC_Z2X5W0E9D1C5D1B8X5W8U4V7U2C5B4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,1215,text_similarity_candidate
+C229,1,PRC_Z2Z6Y0W8W0F7F1D7C1C8B1B0J7K4I2,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,386,text_similarity_candidate
