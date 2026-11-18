@@ -63,6 +63,9 @@ def test_open_notice_is_attached_with_days_left(sf, client):
         "link": "https://example.com/opinion",
     }
     assert client.get(f"/bills/{TAX_BILL}/impact").json()["notice"]["days_left"] == 2
+    page = client.get("/companies/1/impacts", params={"limit": 1}).json()
+    assert page["metrics"]["관련 법안"] == page["total"]  # 잘라 낸 목록이 아니라 전체 기준
+    assert page["metrics"]["의견 제출 가능"] == 1
 
 
 def test_expired_notice_is_ignored(sf, client):

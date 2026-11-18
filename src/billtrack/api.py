@@ -28,6 +28,7 @@ from .d05_collector import notices as notice_table
 from .db import init_db, make_engine, make_session_factory
 from .impact import Impact, relevance
 from .impact_store import ImpactCache
+from .impact_view import summary_metrics
 from .models import (
     Alert,
     Bill,
@@ -186,6 +187,9 @@ class CompanyImpactPage(BaseModel):
     company: CompanyOut
     total: int
     items: list[CompanyImpact]
+    metrics: dict[str, int] = Field(
+        default_factory=dict, description="보드 상단 숫자(잘라 내기 전 관련 법안 전체 기준)"
+    )
     source: str = SOURCE
     disclaimer: str = Impact.__dataclass_fields__["disclaimer"].default
 
@@ -641,7 +645,15 @@ def create_app(
                 x.notice = notices.get(x.bill.bill_id)
                 x.changed_this_week = x.bill.bill_id in changed
         found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
-        return CompanyImpactPage(company=company, total=len(found), items=found[:limit])
+        metrics = summary_metrics(
+            [
+                {"impact": x.impact, "notice": x.notice, "changed_this_week": x.changed_this_week}
+                for x in found
+            ]
+        )
+        return CompanyImpactPage(
+            company=company, total=len(found), items=found[:limit], metrics=metrics
+        )
 
     return app
 

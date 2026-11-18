@@ -122,12 +122,14 @@ page = api(
 )
 items: list[dict[str, Any]] = page["items"]
 
-m = summary_metrics(items)
+m = page.get("metrics") or summary_metrics(items)  # 상단 숫자는 관련 법안 전체 기준
 cols = st.columns(4)
 for col, (label, value) in zip(cols, m.items(), strict=True):
     col.metric(label, f"{value:,}건")
 if page["total"] > len(items):
-    st.caption(f"관련 법안 전체 {page['total']:,}건 중 우선순위 상위 {len(items)}건을 보여 줍니다.")
+    st.caption(
+        f"위 숫자는 관련 법안 전체 {page['total']:,}건 기준이고, 아래 목록은 우선순위 상위 {len(items)}건입니다."
+    )
 
 groups = split_groups(items)
 tab_ours, tab_common, tab_sectors = st.tabs(
