@@ -159,7 +159,8 @@ def render(group: list[dict[str, Any]]) -> None:
                 st.markdown("  \n".join(lines))
             c1, c2, c3 = st.columns(3)
             c1.markdown(
-                f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {urg['score']:.2f}"
+                f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {it['priority'] / it['relevance']:.2f}"
+                + (" (의견 제출 마감 반영)" if it['priority'] / it['relevance'] > urg['score'] + 1e-9 else "")
             )
             direction = imp["direction"]
             c2.markdown(

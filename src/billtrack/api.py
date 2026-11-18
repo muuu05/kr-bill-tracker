@@ -310,6 +310,11 @@ def open_notices(session: Session, bill_ids: list[str], today: date) -> dict[str
     return out
 
 
+def notice_urgency(days_left: int) -> float:
+    """입법예고 의견 제출 마감까지 남은 날로 정한 시급도(진행 단계 시급도보다 높으면 이것을 쓴다)."""
+    return 0.95 if days_left <= 3 else 0.85 if days_left <= 7 else 0.7
+
+
 def changed_recently(session: Session, bills: list[Bill], today: date, days: int = 7) -> set[str]:
     """최근 days 일 안에 발의됐거나 진행 단계가 바뀐(BILL_CHANGED 이벤트) 법안."""
     since = today - timedelta(days=days)
@@ -651,6 +656,11 @@ def create_app(
                 x.notice = notices.get(x.bill.bill_id)
                 x.changed_this_week = x.bill.bill_id in changed
                 x.ai = ai.get(x.bill.bill_id)
+                if x.notice:  # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다
+                    boost = notice_urgency(x.notice["days_left"])
+                    if boost > x.impact["urgency"]["score"]:
+                        x.priority = round(x.relevance * boost, 3)
+                        x.reasons = [*x.reasons, f"입법예고 의견 제출 마감 D-{x.notice['days_left']}"]
         found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
         metrics = summary_metrics(
             [

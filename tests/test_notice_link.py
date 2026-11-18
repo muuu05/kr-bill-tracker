@@ -98,3 +98,11 @@ def test_notice_collection_failure_does_not_stop_job(monkeypatch, capsys):
     monkeypatch.setattr(d05, "fetch_and_save", lambda: 7)
     cli._collect_notices()
     assert "입법예고: 7건" in capsys.readouterr().out
+
+
+def test_open_notice_raises_priority(sf, client):
+    before = tax_item(client)
+    add_notice(sf, TAX_BILL, TODAY + timedelta(days=2))
+    after = tax_item(client)
+    assert after["priority"] == round(after["relevance"] * 0.95, 3) > before["priority"]
+    assert "입법예고 의견 제출 마감 D-2" in after["reasons"]
