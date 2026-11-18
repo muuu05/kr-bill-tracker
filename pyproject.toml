@@ -26,6 +26,8 @@ ui = ["streamlit>=1.35", "pandas>=2.0"]
 eval = ["openpyxl>=3.1"]
 # A-06: TF-IDF bill clustering
 clustering = ["scikit-learn>=1.4"]
+# 보고서 그림 스크립트(V-02 scripts/v02_visualize.py, V-06): python scripts/v02_visualize.py
+viz = ["matplotlib>=3.8", "pandas>=2.0", "networkx>=3.2"]
 
 [project.scripts]
 billtrack = "billtrack.cli:main"
