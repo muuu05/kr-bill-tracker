@@ -163,3 +163,18 @@ def evidence_lines(item: dict[str, Any]) -> list[str]:
     lines = list(item.get("reasons") or [])
     lines += list((item.get("impact") or {}).get("explanation") or [])
     return list(dict.fromkeys(lines))
+
+
+def ai_lines(it: dict[str, Any]) -> list[str]:
+    """3줄 요약과 영향 대상(근거 문장 인용)을 화면용 Markdown 줄로. 결과가 없으면 빈 목록."""
+    ai = it.get("ai")
+    if not ai:
+        return []
+    out = ["**📝 제안이유 3줄 요약** (원문 문장 발췌 · 자동, 외부 AI 미사용)"]
+    out += [f"{i}. {line}" for i, line in enumerate(ai["summary_3lines"], start=1)]
+    for g in ai.get("affected_groups", []):
+        quote = g["evidence"] if len(g["evidence"]) <= 120 else g["evidence"][:119] + "…"
+        out.append(f"- 영향 대상 **{g['label']}** · {g['direction']} — “{quote}”")
+    if ai.get("needs_human_review"):
+        out.append("- ⚠️ 자동 판단의 근거가 약합니다. 원문을 확인하세요.")
+    return out

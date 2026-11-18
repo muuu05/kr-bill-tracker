@@ -29,6 +29,7 @@ from .db import init_db, make_engine, make_session_factory
 from .impact import Impact, relevance
 from .impact_store import ImpactCache
 from .impact_view import summary_metrics
+from .local_ai import load_outputs
 from .models import (
     Alert,
     Bill,
@@ -181,6 +182,9 @@ class CompanyImpact(BaseModel):
         None, description="입법예고 중이면 마감일·남은 일수·의견 제출 링크(D-05 수집 결과, BILL_ID로 연결)"
     )
     changed_this_week: bool = Field(False, description="최근 7일 안에 발의됐거나 진행 단계가 바뀜")
+    ai: dict[str, Any] | None = Field(
+        None, description="제안이유 3줄 요약·영향 대상(원문 문장 발췌, 외부 AI API 없이 계산). 제안이유가 없으면 null"
+    )
 
 
 class CompanyImpactPage(BaseModel):
@@ -515,6 +519,7 @@ def create_app(
             return {
                 **ImpactCache(session, dictionary).get(bill).to_dict(),
                 "notice": notice,
+                "ai": load_outputs(session, [bill_id]).get(bill_id),
                 "source": SOURCE,
             }
 
@@ -641,9 +646,11 @@ def create_app(
             notices = open_notices(session, ids, today)
             by_id = {b.bill_id: b for b in bills}
             changed = changed_recently(session, [by_id[i] for i in ids], today)
+            ai = load_outputs(session, ids)
             for x in found:
                 x.notice = notices.get(x.bill.bill_id)
                 x.changed_this_week = x.bill.bill_id in changed
+                x.ai = ai.get(x.bill.bill_id)
         found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
         metrics = summary_metrics(
             [

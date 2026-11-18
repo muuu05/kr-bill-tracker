@@ -20,6 +20,7 @@ import pandas as pd
 import streamlit as st
 
 from billtrack.impact_view import (
+    ai_lines,
     evidence_lines,
     level,
     notice_line,
@@ -154,6 +155,8 @@ def render(group: list[dict[str, Any]]) -> None:
             st.markdown(plain_sentence(it, company["name"], company["sectors"]))
             if line := notice_line(it):
                 st.markdown(line)
+            if lines := ai_lines(it):
+                st.markdown("  \n".join(lines))
             c1, c2, c3 = st.columns(3)
             c1.markdown(
                 f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {urg['score']:.2f}"

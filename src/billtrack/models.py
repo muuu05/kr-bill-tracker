@@ -183,3 +183,15 @@ class BillImpactSector(Base):
     bill_id: Mapped[str] = mapped_column(ForeignKey("bills.bill_id"), primary_key=True)
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
     score: Mapped[float] = mapped_column(default=0.0)
+
+
+class BillAiOutput(Base):
+    """로컬 요약·영향 대상 추출 결과(A-04 대체, 외부 AI API 사용 안 함). 제안이유가 바뀌면 다시 계산."""
+
+    __tablename__ = "bill_ai_outputs"
+
+    bill_id: Mapped[str] = mapped_column(ForeignKey("bills.bill_id"), primary_key=True)
+    input_key: Mapped[str] = mapped_column(String(64))
+    method: Mapped[str] = mapped_column(String(32))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
