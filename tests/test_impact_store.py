@@ -132,3 +132,41 @@ def test_bills_sector_filter_validates_code(filled):
     recompute(filled, load_dictionary())
     page = client.get("/bills", params={"sector": "TECH", "min_score": 0.99}).json()
     assert page["total"] == len(page["items"])  # 높은 기준이면 적거나 0건
+
+
+def test_stale_store_is_not_used_by_sql_paths(filled):
+    """리뷰(#31): 저장 뒤 법안이 바뀌었는데 impacts 를 안 돌렸으면 SQL 집계 대신 요청 때 계산해야 한다."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import delete, update
+
+    from billtrack.api import create_app
+
+    recompute(filled, load_dictionary())
+    client = TestClient(create_app(filled))
+    with filled.begin() as s:
+        bill_id = s.scalars(select(Bill.bill_id).order_by(Bill.bill_id)).first()
+        s.execute(
+            update(Bill)
+            .where(Bill.bill_id == bill_id)
+            .values(name="개인정보 보호법 일부개정법률안", row_hash="changed-after-store")
+        )
+    stale = (client.get("/sectors").json(), client.get("/bills", params={"sector": "TECH"}).json())
+    with filled.begin() as s:  # 저장 결과를 모두 지우면 항상 요청 때 계산한다
+        s.execute(delete(BillImpactSector))
+        s.execute(delete(BillImpact))
+    fresh = (client.get("/sectors").json(), client.get("/bills", params={"sector": "TECH"}).json())
+    assert stale == fresh
+    assert any(b["bill_id"] == bill_id for b in fresh[1]["items"])
+
+
+def test_manual_impacts_command_reports_failure(tmp_path, monkeypatch):
+    import billtrack.cli as cli_mod
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'x.db'}")
+
+    def boom(*a, **k):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(cli_mod, "recompute", boom)
+    assert main(["init-db"]) == 0
+    assert main(["impacts"]) == 1

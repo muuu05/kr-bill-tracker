@@ -49,12 +49,20 @@ New-Item -ItemType Directory -Force -Path "data", "logs" | Out-Null
 
 # 2) 수집 → 영향 분석 → 점검
 & $Python -m billtrack init-db
+if ($SkipCollect) {  # 리뷰(#31): 빈 DB 로 시연이 시작되지 않게
+    $n = & $Python -c "from sqlalchemy import func, select; from billtrack.config import Settings; from billtrack.db import make_engine, make_session_factory; from billtrack.models import Bill; sf = make_session_factory(make_engine(Settings.from_env().database_url)); s = sf(); print(s.scalar(select(func.count()).select_from(Bill)))"
+    if ([int]$n -eq 0) {
+        throw "DB 에 법안이 없습니다. -SkipCollect 없이 실행해 전체 수집을 하거나, -Demo 로 데모 DB 를 쓰세요."
+    }
+    Write-Host "기존 DB 사용: 법안 $n건"
+}
 if (-not $SkipCollect) {
     Write-Host "22대 전체 수집을 시작합니다(수 분 걸립니다)..." -ForegroundColor Cyan
     & $Python -m billtrack weekly
     if ($LASTEXITCODE -ne 0) { throw "수집 실패: logs 와 위 메시지를 확인하세요." }
 } else {
     & $Python -m billtrack impacts
+    & $Python -m billtrack local-ai
 }
 & $Python -m billtrack stats
 if ($Demo) {
@@ -75,8 +83,12 @@ $companies = @(
     @{ name = "가상 AI SaaS 스타트업"; sectors = @("TECH"); keywords = @("인공지능", "개인정보", "클라우드"); exclude_keywords = @("방송"); note = "가상 기업(시연용) · 직원 30명" },
     @{ name = "가상 온라인 쇼핑몰"; sectors = @("TECH", "OTHER"); keywords = @("전자상거래", "광고", "입점"); exclude_keywords = @(); note = "가상 기업(시연용)" }
 )
-for ($i = 0; $i -lt 10; $i++) {
-    try { Invoke-RestMethod "$env:API_URL/health" | Out-Null; break } catch { Start-Sleep -Seconds 2 }
+$ready = $false
+for ($i = 0; $i -lt 15; $i++) {
+    try { Invoke-RestMethod "$env:API_URL/health" | Out-Null; $ready = $true; break } catch { Start-Sleep -Seconds 2 }
+}
+if (-not $ready) {  # 리뷰(#31): API 가 안 뜨면 여기서 멈추고 이유를 알려 준다
+    throw "조회 API(8000)가 30초 안에 응답하지 않았습니다. uvicorn 창의 오류를 확인하세요(이전 창이 8000번 포트를 쓰고 있으면 닫고 다시 실행)."
 }
 # Windows PowerShell 5.1 은 charset 없는 JSON 응답을 UTF-8 로 읽지 않아 한글 이름 비교가 틀어진다 → 바이트를 UTF-8 로 직접 디코딩
 $resp = Invoke-WebRequest "$env:API_URL/companies" -UseBasicParsing

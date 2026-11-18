@@ -27,7 +27,7 @@ from .config import Settings
 from .d05_collector import notices as notice_table
 from .db import init_db, make_engine, make_session_factory
 from .impact import Impact, relevance
-from .impact_store import ImpactCache
+from .impact_store import ImpactCache, dictionary_fingerprint, input_key
 from .impact_view import summary_metrics
 from .local_ai import load_outputs
 from .models import (
@@ -332,20 +332,42 @@ def changed_recently(session: Session, bills: list[Bill], today: date, days: int
     return out
 
 
-def _store_complete(session: Session, era: str | None) -> bool:
-    """모든 법안에 저장된 영향 결과가 있으면 True(그때만 SQL 집계를 쓴다)."""
-    bills = select(func.count()).select_from(Bill)
-    stored = select(func.count()).select_from(BillImpact).join(Bill, Bill.bill_id == BillImpact.bill_id)
+def _store_fresh(session: Session, era: str | None, fingerprint: str) -> bool:
+    """모든 법안에 저장된 영향 결과가 있고 그 결과가 최신이면 True(그때만 SQL 집계를 쓴다).
+
+    최신 여부는 저장할 때와 같은 입력 키(법안 원본·제안이유 해시, 업종 사전, 분석기 버전)로 확인한다.
+    법안이나 사전이 바뀐 뒤 `billtrack impacts` 를 아직 돌리지 않았으면 False → 요청 때 계산(같은 답).
+    """
+    stmt = select(Bill.row_hash, Bill.summary_hash, BillImpact.input_key).outerjoin(
+        BillImpact, BillImpact.bill_id == Bill.bill_id
+    )
     if era:
-        bills, stored = bills.where(Bill.era == era), stored.where(Bill.era == era)
-    n = session.scalar(bills) or 0
-    return n > 0 and n == (session.scalar(stored) or 0)
+        stmt = stmt.where(Bill.era == era)
+    rows = session.execute(stmt).all()
+    if not rows:
+        return False
+    for row_hash, summary_hash, stored in rows:
+        if stored is None or stored != input_key(
+            _HashOnly(row_hash, summary_hash), fingerprint
+        ):
+            return False
+    return True
+
+
+class _HashOnly:
+    """input_key 가 쓰는 두 필드만 가진 가벼운 객체(Bill 전체를 읽지 않으려고)."""
+
+    __slots__ = ("row_hash", "summary_hash")
+
+    def __init__(self, row_hash: str | None, summary_hash: str | None) -> None:
+        self.row_hash, self.summary_hash = row_hash, summary_hash
 
 
 def create_app(
     session_factory: sessionmaker[Session], dictionary: LawDictionary | None = None
 ) -> FastAPI:
     dictionary = dictionary if dictionary is not None else load_dictionary()
+    fingerprint = dictionary_fingerprint(dictionary)
     app = FastAPI(
         title="kr-bill-tracker API",
         version="0.1.0",
@@ -379,7 +401,7 @@ def create_app(
             stmt = stmt.where(Bill.era == era)
         order = (Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
         with session_factory() as session:
-            if sector and not _store_complete(session, era):
+            if sector and not _store_fresh(session, era, fingerprint):
                 # 저장된 결과가 없거나 일부만 있으면 그 자리에서 계산(작은 DB·베타용)
                 cache = ImpactCache(session, dictionary)
                 hits = [
@@ -535,7 +557,7 @@ def create_app(
         if era:
             stmt = stmt.where(Bill.era == era)
         with session_factory() as session:
-            if _store_complete(session, era):
+            if _store_fresh(session, era, fingerprint):
                 q = (
                     select(
                         BillImpactSector.code,

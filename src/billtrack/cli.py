@@ -273,24 +273,28 @@ def cmd_watch(args: argparse.Namespace, sf: Any) -> int:
     return 0
 
 
-def _refresh_impacts(sf: Any, *, force: bool = False, era: str | None = None) -> None:
-    """수집 뒤 영향 분석 결과를 갱신한다. 실패해도 수집 결과는 유지한다(D-11)."""
+def _refresh_impacts(sf: Any, *, force: bool = False, era: str | None = None) -> bool:
+    """영향 분석 결과를 갱신한다. 실패하면 False(daily·weekly 에서는 수집 결과를 지키려고 계속 진행, D-11)."""
     try:
         st = recompute(sf, load_dictionary(DEFAULT_DICTIONARY_PATH), era=era, force=force)
         print(f"영향 분석: 확인 {st.checked}건, 다시 계산 {st.updated}건, 그대로 {st.unchanged}건")
+        return True
     except Exception:
         log.exception("영향 분석 재계산 실패(수집 결과는 저장됨)")
+        return False
 
 
-def _refresh_local_ai(sf: Any, *, force: bool = False) -> None:
+def _refresh_local_ai(sf: Any, *, force: bool = False) -> bool:
     """제안이유가 있는 법안의 3줄 요약·영향 대상을 갱신한다(외부 AI API 호출 없음)."""
     from .local_ai import refresh
 
     try:
         st = refresh(sf, force=force)
         print(f"요약·영향 대상: 확인 {st.checked}건, 다시 계산 {st.updated}건, 그대로 {st.unchanged}건, 실패 {st.failed}건")
+        return st.failed == 0
     except Exception:
         log.exception("요약·영향 대상 계산 실패(수집 결과는 저장됨)")
+        return False
 
 
 def _collect_notices() -> None:
@@ -367,12 +371,10 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
                 return 0
             if args.command == "stats":
                 return cmd_stats(sf)
-            if args.command == "impacts":
-                _refresh_impacts(sf, force=args.force, era=args.era)
-                return 0
+            if args.command == "impacts":  # 직접 실행할 때는 실패를 종료 코드로 알린다
+                return 0 if _refresh_impacts(sf, force=args.force, era=args.era) else 1
             if args.command == "local-ai":
-                _refresh_local_ai(sf, force=args.force)
-                return 0
+                return 0 if _refresh_local_ai(sf, force=args.force) else 1
             if args.command == "health":
                 return cmd_health(sf)
             if args.command == "watch":
