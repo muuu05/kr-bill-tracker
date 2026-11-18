@@ -57,7 +57,11 @@ if (-not $SkipCollect) {
     & $Python -m billtrack impacts
 }
 & $Python -m billtrack stats
-& $Python -m billtrack health  # 종료 코드 1이어도 시연은 계속(경고만)
+if ($Demo) {
+    Write-Host "데모 DB 는 정기 실행 기록이 없어 운영 점검(health)을 건너뜁니다." -ForegroundColor Yellow
+} else {
+    & $Python -m billtrack health  # 종료 코드 1이어도 시연은 계속(경고만)
+}
 
 # 3) 서버와 화면
 $env:API_URL = "http://127.0.0.1:8000"
@@ -74,12 +78,17 @@ $companies = @(
 for ($i = 0; $i -lt 10; $i++) {
     try { Invoke-RestMethod "$env:API_URL/health" | Out-Null; break } catch { Start-Sleep -Seconds 2 }
 }
-$existing = (Invoke-RestMethod "$env:API_URL/companies") | ForEach-Object { $_.name }
+# Windows PowerShell 5.1 은 charset 없는 JSON 응답을 UTF-8 로 읽지 않아 한글 이름 비교가 틀어진다 → 바이트를 UTF-8 로 직접 디코딩
+$resp = Invoke-WebRequest "$env:API_URL/companies" -UseBasicParsing
+$existing = @(([System.Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray()) | ConvertFrom-Json) | ForEach-Object { $_.name })
 foreach ($c in $companies) {
-    if ($existing -notcontains $c.name) {
+    if ($existing -contains $c.name) { Write-Host "가상 기업 있음: $($c.name)"; continue }
+    try {
         Invoke-RestMethod -Method Post -Uri "$env:API_URL/companies" -ContentType "application/json; charset=utf-8" `
             -Body ([System.Text.Encoding]::UTF8.GetBytes(($c | ConvertTo-Json))) | Out-Null
         Write-Host "가상 기업 추가: $($c.name)"
+    } catch {
+        Write-Host "가상 기업 추가 건너뜀($($c.name)): 이미 있거나 만들 수 없습니다. 화면에서 확인하세요." -ForegroundColor Yellow
     }
 }
 Start-Sleep -Seconds 3
