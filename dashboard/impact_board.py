@@ -22,6 +22,7 @@ import streamlit as st
 from billtrack.impact_view import (
     evidence_lines,
     level,
+    notice_line,
     plain_sentence,
     sector_rows,
     split_groups,
@@ -128,8 +129,10 @@ for col, (label, value) in zip(cols, m.items(), strict=True):
 if page["total"] > len(items):
     st.caption(f"관련 법안 전체 {page['total']:,}건 중 우선순위 상위 {len(items)}건을 보여 줍니다.")
 
-tab_ours, tab_common, tab_sectors = st.tabs(["우리 업종", "모든 기업 공통", "업종별 현황"])
 groups = split_groups(items)
+tab_ours, tab_common, tab_sectors = st.tabs(
+    [f"우리 업종 ({len(groups['우리 업종'])})", f"모든 기업 공통 ({len(groups['모든 기업 공통'])})", "업종별 현황"]
+)
 
 
 def render(group: list[dict[str, Any]]) -> None:
@@ -141,8 +144,14 @@ def render(group: list[dict[str, Any]]) -> None:
         urg = imp["urgency"]
         badge = "🔴" if urg["score"] >= 0.6 else ("⚪" if urg["stage"].startswith("종료") else "🟡")
         head = f"{badge} {rank}. {bill['name']} · {urg['stage']} · 관련도 {level(it['relevance'])}"
+        if it.get("notice"):
+            head += f" · 📢 의견 제출 D-{it['notice']['days_left']}"
+        if it.get("changed_this_week"):
+            head += " · 🆕 이번 주 변동"
         with st.expander(head, expanded=rank <= 3):
             st.markdown(plain_sentence(it, company["name"], company["sectors"]))
+            if line := notice_line(it):
+                st.markdown(line)
             c1, c2, c3 = st.columns(3)
             c1.markdown(
                 f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {urg['score']:.2f}"

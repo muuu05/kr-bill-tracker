@@ -13,16 +13,18 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, func, inspect, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import alerts as alert_rules
 from .config import Settings
+from .d05_collector import notices as notice_table
 from .db import init_db, make_engine, make_session_factory
 from .impact import Impact, relevance
 from .impact_store import ImpactCache
@@ -174,6 +176,10 @@ class CompanyImpact(BaseModel):
     priority: float = Field(description="관련도 × 시급도")
     reasons: list[str]
     impact: dict[str, Any]
+    notice: dict[str, Any] | None = Field(
+        None, description="입법예고 중이면 마감일·남은 일수·의견 제출 링크(D-05 수집 결과, BILL_ID로 연결)"
+    )
+    changed_this_week: bool = Field(False, description="최근 7일 안에 발의됐거나 진행 단계가 바뀜")
 
 
 class CompanyImpactPage(BaseModel):
@@ -266,6 +272,51 @@ def _company_out(c: Company) -> CompanyOut:
         exclude_keywords=c.exclude_keywords or [],
         note=c.note,
     )
+
+
+def _today() -> date:
+    """한국 시간 기준 오늘(테스트에서 바꿔 끼울 수 있게 함수로 둔다)."""
+    return datetime.now(ZoneInfo("Asia/Seoul")).date()
+
+
+def _chunks(ids: list[str], size: int = 900) -> list[list[str]]:
+    return [ids[i : i + size] for i in range(0, len(ids), size)]
+
+
+def open_notices(session: Session, bill_ids: list[str], today: date) -> dict[str, dict[str, Any]]:
+    """의견 제출 기간이 남은 입법예고(D-05 legislative_notices)를 BILL_ID 로 찾는다.
+
+    입법예고를 아직 한 번도 수집하지 않았으면(테이블 없음) 빈 결과를 돌려준다.
+    """
+    if not bill_ids or not inspect(session.get_bind()).has_table(notice_table.name):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for part in _chunks(bill_ids):
+        rows = session.execute(
+            select(notice_table.c.bill_id, notice_table.c.end_date, notice_table.c.link).where(
+                notice_table.c.bill_id.in_(part), notice_table.c.end_date >= today
+            )
+        )
+        for bill_id, end, link in rows:
+            out[bill_id] = {"end_date": end.isoformat(), "days_left": (end - today).days, "link": link}
+    return out
+
+
+def changed_recently(session: Session, bills: list[Bill], today: date, days: int = 7) -> set[str]:
+    """최근 days 일 안에 발의됐거나 진행 단계가 바뀐(BILL_CHANGED 이벤트) 법안."""
+    since = today - timedelta(days=days)
+    out = {b.bill_id for b in bills if b.proposed_on and b.proposed_on >= since}
+    ids = [b.bill_id for b in bills]
+    start = datetime.combine(since, datetime.min.time())
+    for part in _chunks(ids):
+        out.update(
+            session.scalars(
+                select(Event.bill_id).where(
+                    Event.bill_id.in_(part), Event.type == "BILL_CHANGED", Event.created_at >= start
+                )
+            )
+        )
+    return out
 
 
 def _store_complete(session: Session, era: str | None) -> bool:
@@ -456,7 +507,12 @@ def create_app(
             bill = session.get(Bill, bill_id)
             if bill is None:
                 raise HTTPException(404, "법안을 찾을 수 없습니다")
-            return {**ImpactCache(session, dictionary).get(bill).to_dict(), "source": SOURCE}
+            notice = open_notices(session, [bill_id], _today()).get(bill_id)
+            return {
+                **ImpactCache(session, dictionary).get(bill).to_dict(),
+                "notice": notice,
+                "source": SOURCE,
+            }
 
     @app.get("/sectors", response_model=list[SectorCount])
     def sectors(era: str | None = Query(None, description="예: 제22대")) -> list[SectorCount]:
@@ -576,6 +632,14 @@ def create_app(
                         impact=imp.to_dict(),
                     )
                 )
+            today = _today()
+            ids = [x.bill.bill_id for x in found]
+            notices = open_notices(session, ids, today)
+            by_id = {b.bill_id: b for b in bills}
+            changed = changed_recently(session, [by_id[i] for i in ids], today)
+            for x in found:
+                x.notice = notices.get(x.bill.bill_id)
+                x.changed_this_week = x.bill.bill_id in changed
         found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
         return CompanyImpactPage(company=company, total=len(found), items=found[:limit])
 

@@ -280,6 +280,16 @@ def _refresh_impacts(sf: Any, *, force: bool = False, era: str | None = None) ->
         log.exception("영향 분석 재계산 실패(수집 결과는 저장됨)")
 
 
+def _collect_notices() -> None:
+    """D-05 입법예고 수집을 매일·매주 작업에 붙인다(D-09). 실패해도 법안 수집 결과는 그대로 둔다."""
+    from .d05_collector import fetch_and_save
+
+    try:
+        print(f"입법예고: {fetch_and_save()}건 저장·갱신")
+    except Exception as exc:  # 입법예고 실패가 정기 실행 전체를 멈추지 않게
+        print(f"입법예고 수집 실패({type(exc).__name__}): 다음 실행 때 다시 시도합니다.")
+
+
 def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | None) -> RunReport:
     engine = make_engine(settings.database_url)
     try:
@@ -288,6 +298,8 @@ def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | 
         with AssemblyClient(settings, transport=transport) as client:
             crawler = Crawler(settings, client, sf)
             report = crawler.run_daily() if kind == "daily" else crawler.run_weekly()
+        if transport is None:  # 실제 실행에서만(테스트의 가짜 API 에는 입법예고 응답이 없다)
+            _collect_notices()
         _refresh_impacts(sf)
         return report
     finally:

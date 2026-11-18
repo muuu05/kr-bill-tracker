@@ -3,6 +3,7 @@
 #   cd <저장소 폴더>
 #   powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1              # 수집부터 전부
 #   powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1 -SkipCollect # 이미 수집한 DB 로 바로 시연
+#   powershell -ExecutionPolicy Bypass -File scripts\windows\start_demo.ps1 -Demo        # 데모 DB(실제 표본 10건)로 동작만 확인, 키 불필요
 #
 # 하는 일
 #   1) .env 확인 (없으면 옆 폴더 ..\kr-bill-tracker\.env 를 복사해 쓸지 물어봄. 키 값은 화면에 출력하지 않음)
@@ -13,6 +14,7 @@
 
 param(
     [switch]$SkipCollect,
+    [switch]$Demo,
     [string]$Python = ""
 )
 $ErrorActionPreference = "Stop"
@@ -25,8 +27,17 @@ if (-not $Python) {
 }
 Write-Host "Python: $Python"
 
+# 0) 데모 모드: data/demo.db 를 쓰고 수집하지 않는다(이 창과 새로 뜨는 창에만 적용, .env 는 그대로)
+if ($Demo) {
+    $env:DATABASE_URL = "sqlite:///data/demo.db"
+    $SkipCollect = $true
+    New-Item -ItemType Directory -Force -Path "data" | Out-Null
+    if (-not (Test-Path "data\demo.db")) { & $Python scripts\seed_demo.py --db $env:DATABASE_URL }
+    Write-Host "데모 모드: data/demo.db (실제 표본 10건)" -ForegroundColor Yellow
+}
+
 # 1) .env
-if (-not (Test-Path ".env")) {
+if (-not $Demo -and -not (Test-Path ".env")) {
     $other = Join-Path (Split-Path $Repo -Parent) "kr-bill-tracker\.env"
     if (Test-Path $other) {
         $ans = Read-Host "저장소에 .env 가 없습니다. $other 를 복사해 쓸까요? (y/n)"

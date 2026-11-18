@@ -1,0 +1,97 @@
+"""D-11 ③④·D-09: 입법예고(D-05) 연결, '이번 주 변동', 정기 실행에 입법예고 수집 붙이기."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import insert
+
+from billtrack import api as api_mod
+from billtrack import cli
+from billtrack.d05_collector import metadata as notice_metadata
+from billtrack.d05_collector import notices
+from billtrack.models import Event
+
+from .test_api import ingest
+
+TODAY = date(2026, 11, 18)
+TAX_BILL = "PRC_60498D6AA0024FF9A442C311BD8AED"  # 조세특례제한법 일부개정법률안(공통 법률)
+COMPANY = {"name": "가상 기업", "sectors": ["TECH"], "keywords": [], "exclude_keywords": []}
+
+
+@pytest.fixture
+def client(sf, monkeypatch):
+    ingest(sf, "ALLBILLV2_a949353f.json")
+    monkeypatch.setattr(api_mod, "_today", lambda: TODAY)
+    c = TestClient(api_mod.create_app(sf))
+    c.post("/companies", json=COMPANY)
+    return c
+
+
+def add_notice(sf, bill_id, end):
+    with sf() as s:
+        engine = s.get_bind()
+    notice_metadata.create_all(engine, tables=[notices])
+    now = datetime(2026, 11, 1)
+    with engine.begin() as conn:
+        conn.execute(
+            insert(notices).values(
+                bill_id=bill_id, title="t", end_date=end, link="https://example.com/opinion",
+                created_at=now, updated_at=now,
+            )
+        )
+
+
+def tax_item(client):
+    page = client.get("/companies/1/impacts").json()
+    return next(x for x in page["items"] if x["bill"]["bill_id"] == TAX_BILL)
+
+
+def test_no_notice_table_means_no_notice(client):
+    item = tax_item(client)
+    assert item["notice"] is None
+    assert item["changed_this_week"] is False
+
+
+def test_open_notice_is_attached_with_days_left(sf, client):
+    add_notice(sf, TAX_BILL, TODAY + timedelta(days=2))
+    assert tax_item(client)["notice"] == {
+        "end_date": "2026-11-20",
+        "days_left": 2,
+        "link": "https://example.com/opinion",
+    }
+    assert client.get(f"/bills/{TAX_BILL}/impact").json()["notice"]["days_left"] == 2
+
+
+def test_expired_notice_is_ignored(sf, client):
+    add_notice(sf, TAX_BILL, TODAY - timedelta(days=1))
+    assert tax_item(client)["notice"] is None
+
+
+def test_stage_change_this_week(sf, client, monkeypatch):
+    with sf.begin() as s:
+        s.execute(
+            insert(Event).values(
+                bill_id=TAX_BILL, type="BILL_CHANGED", key="k1", payload={},
+                created_at=datetime(2026, 11, 16), alerts_done=False,
+            )
+        )
+    assert tax_item(client)["changed_this_week"] is True
+    monkeypatch.setattr(api_mod, "_today", lambda: TODAY + timedelta(days=30))
+    assert tax_item(client)["changed_this_week"] is False
+
+
+def test_notice_collection_failure_does_not_stop_job(monkeypatch, capsys):
+    import billtrack.d05_collector as d05
+
+    def boom():
+        raise RuntimeError("network")
+
+    monkeypatch.setattr(d05, "fetch_and_save", boom)
+    cli._collect_notices()
+    assert "입법예고 수집 실패(RuntimeError)" in capsys.readouterr().out
+    monkeypatch.setattr(d05, "fetch_and_save", lambda: 7)
+    cli._collect_notices()
+    assert "입법예고: 7건" in capsys.readouterr().out

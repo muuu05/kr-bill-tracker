@@ -115,19 +115,28 @@ def split_groups(items: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]
 
 
 def summary_metrics(items: list[dict[str, Any]]) -> dict[str, int]:
-    """보드 맨 위 숫자 4개."""
+    """보드 맨 위 숫자 4개(D-11 완료 기준 ④): 관련 법안·시급도 높음·의견 제출 가능·이번 주 변동."""
     urgent = sum(
         1
         for it in items
         if ((it.get("impact") or {}).get("urgency") or {}).get("score", 0) >= URGENT
     )
-    groups = split_groups(items)
     return {
         "관련 법안": len(items),
-        "우리 업종": len(groups["우리 업종"]),
-        "모든 기업 공통": len(groups["모든 기업 공통"]),
         "서둘러 볼 것": urgent,
+        "의견 제출 가능": sum(1 for it in items if it.get("notice")),
+        "이번 주 변동": sum(1 for it in items if it.get("changed_this_week")),
     }
+
+
+def notice_line(it: dict[str, Any]) -> str | None:
+    """입법예고 중이면 마감일과 의견 제출 링크 한 줄."""
+    n = it.get("notice")
+    if not n:
+        return None
+    left = "오늘 마감" if n["days_left"] == 0 else f"D-{n['days_left']}"
+    line = f"📢 입법예고 중 · 의견 제출 마감 {n['end_date']} ({left})"
+    return line + (f" · [의견 제출하러 가기]({n['link']})" if n.get("link") else "")
 
 
 def sector_rows(
