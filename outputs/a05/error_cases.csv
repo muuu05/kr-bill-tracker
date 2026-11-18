@@ -1,0 +1,6 @@
+﻿bill_id,name,gold_industry,local_industry,gold_direction,local_direction,missing_sectors,extra_sectors
+PRC_T2R5S0Q6P0P5X0Y9W1W1V3V0U7C4C1,디지털자산기본법안,FINANCE;TECH,FINANCE,규제강화,불명,TECH,
+PRC_V2T5U1S1T2A4C1A1A2Y8Z0Y2F9G8E9,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,TECH,,규제강화,규제완화,TECH,
+PRC_L2T4T0S9Q1R9P1Q5X0Y7W1X2V4W9U1,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,TECH;WELFARE,,규제강화,불명,TECH;WELFARE,
+PRC_E2L5M0K9J2J9R1R5P4R3P4P6N6O1K2,배달플랫폼 거래 공정화에 관한 법률안,FINANCE;LABOR;WELFARE,TECH,규제강화,불명,FINANCE;LABOR;WELFARE,TECH
+PRC_I2G5G0P2P2N1O1N1L1L8H5I6G9G2F4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,FINANCE;TECH,TECH,규제강화,불명,FINANCE,
