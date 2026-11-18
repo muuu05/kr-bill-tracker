@@ -14,6 +14,7 @@ dependencies = [
   "APScheduler>=3.10,<4",
   "python-dotenv>=1.0",
   "tzdata>=2024.1",   # Windows에는 시간대 데이터가 없어 Asia/Seoul 처리에 필요
+  "numpy>=1.24",      # 로컬 요약(local_ai, TextRank) 행렬 계산
 ]
 
 [project.optional-dependencies]

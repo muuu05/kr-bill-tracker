@@ -13,19 +13,33 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, inspect, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from . import alerts as alert_rules
 from .config import Settings
+from .d05_collector import notices as notice_table
 from .db import init_db, make_engine, make_session_factory
-from .impact import Impact, analyze, relevance
-from .models import Alert, Bill, BillVersion, Company, Event, Watchlist
+from .impact import Impact, relevance
+from .impact_store import ImpactCache, dictionary_fingerprint, input_key
+from .impact_view import summary_metrics
+from .local_ai import load_outputs
+from .models import (
+    Alert,
+    Bill,
+    BillImpact,
+    BillImpactSector,
+    BillVersion,
+    Company,
+    Event,
+    Watchlist,
+)
 from .sectors import SECTOR_CODES, LawDictionary, load_dictionary
 
 DICTIONARY_PATH = "dictionaries/law_sector.csv"  # A-10 에서 사람이 검토해 확정한 사전(없으면 시작값만 사용)
@@ -164,12 +178,22 @@ class CompanyImpact(BaseModel):
     priority: float = Field(description="관련도 × 시급도")
     reasons: list[str]
     impact: dict[str, Any]
+    notice: dict[str, Any] | None = Field(
+        None, description="입법예고 중이면 마감일·남은 일수·의견 제출 링크(D-05 수집 결과, BILL_ID로 연결)"
+    )
+    changed_this_week: bool = Field(False, description="최근 7일 안에 발의됐거나 진행 단계가 바뀜")
+    ai: dict[str, Any] | None = Field(
+        None, description="제안이유 3줄 요약·영향 대상(원문 문장 발췌, 외부 AI API 없이 계산). 제안이유가 없으면 null"
+    )
 
 
 class CompanyImpactPage(BaseModel):
     company: CompanyOut
     total: int
     items: list[CompanyImpact]
+    metrics: dict[str, int] = Field(
+        default_factory=dict, description="보드 상단 숫자(잘라 내기 전 관련 법안 전체 기준)"
+    )
     source: str = SOURCE
     disclaimer: str = Impact.__dataclass_fields__["disclaimer"].default
 
@@ -258,14 +282,92 @@ def _company_out(c: Company) -> CompanyOut:
     )
 
 
-def _impact_of(bill: Bill, dictionary: LawDictionary) -> Impact:
-    return analyze(bill.bill_id, bill.name, bill.committee, bill.raw, bill.summary_text, dictionary)
+def _today() -> date:
+    """한국 시간 기준 오늘(테스트에서 바꿔 끼울 수 있게 함수로 둔다)."""
+    return datetime.now(ZoneInfo("Asia/Seoul")).date()
+
+
+def _chunks(ids: list[str], size: int = 900) -> list[list[str]]:
+    return [ids[i : i + size] for i in range(0, len(ids), size)]
+
+
+def open_notices(session: Session, bill_ids: list[str], today: date) -> dict[str, dict[str, Any]]:
+    """의견 제출 기간이 남은 입법예고(D-05 legislative_notices)를 BILL_ID 로 찾는다.
+
+    입법예고를 아직 한 번도 수집하지 않았으면(테이블 없음) 빈 결과를 돌려준다.
+    """
+    if not bill_ids or not inspect(session.get_bind()).has_table(notice_table.name):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for part in _chunks(bill_ids):
+        rows = session.execute(
+            select(notice_table.c.bill_id, notice_table.c.end_date, notice_table.c.link).where(
+                notice_table.c.bill_id.in_(part), notice_table.c.end_date >= today
+            )
+        )
+        for bill_id, end, link in rows:
+            out[bill_id] = {"end_date": end.isoformat(), "days_left": (end - today).days, "link": link}
+    return out
+
+
+def notice_urgency(days_left: int) -> float:
+    """입법예고 의견 제출 마감까지 남은 날로 정한 시급도(진행 단계 시급도보다 높으면 이것을 쓴다)."""
+    return 0.95 if days_left <= 3 else 0.85 if days_left <= 7 else 0.7
+
+
+def changed_recently(session: Session, bills: list[Bill], today: date, days: int = 7) -> set[str]:
+    """최근 days 일 안에 발의됐거나 진행 단계가 바뀐(BILL_CHANGED 이벤트) 법안."""
+    since = today - timedelta(days=days)
+    out = {b.bill_id for b in bills if b.proposed_on and b.proposed_on >= since}
+    ids = [b.bill_id for b in bills]
+    start = datetime.combine(since, datetime.min.time())
+    for part in _chunks(ids):
+        out.update(
+            session.scalars(
+                select(Event.bill_id).where(
+                    Event.bill_id.in_(part), Event.type == "BILL_CHANGED", Event.created_at >= start
+                )
+            )
+        )
+    return out
+
+
+def _store_fresh(session: Session, era: str | None, fingerprint: str) -> bool:
+    """모든 법안에 저장된 영향 결과가 있고 그 결과가 최신이면 True(그때만 SQL 집계를 쓴다).
+
+    최신 여부는 저장할 때와 같은 입력 키(법안 원본·제안이유 해시, 업종 사전, 분석기 버전)로 확인한다.
+    법안이나 사전이 바뀐 뒤 `billtrack impacts` 를 아직 돌리지 않았으면 False → 요청 때 계산(같은 답).
+    """
+    stmt = select(Bill.row_hash, Bill.summary_hash, BillImpact.input_key).outerjoin(
+        BillImpact, BillImpact.bill_id == Bill.bill_id
+    )
+    if era:
+        stmt = stmt.where(Bill.era == era)
+    rows = session.execute(stmt).all()
+    if not rows:
+        return False
+    for row_hash, summary_hash, stored in rows:
+        if stored is None or stored != input_key(
+            _HashOnly(row_hash, summary_hash), fingerprint
+        ):
+            return False
+    return True
+
+
+class _HashOnly:
+    """input_key 가 쓰는 두 필드만 가진 가벼운 객체(Bill 전체를 읽지 않으려고)."""
+
+    __slots__ = ("row_hash", "summary_hash")
+
+    def __init__(self, row_hash: str | None, summary_hash: str | None) -> None:
+        self.row_hash, self.summary_hash = row_hash, summary_hash
 
 
 def create_app(
     session_factory: sessionmaker[Session], dictionary: LawDictionary | None = None
 ) -> FastAPI:
     dictionary = dictionary if dictionary is not None else load_dictionary()
+    fingerprint = dictionary_fingerprint(dictionary)
     app = FastAPI(
         title="kr-bill-tracker API",
         version="0.1.0",
@@ -283,9 +385,13 @@ def create_app(
         q: str | None = Query(None, description="법안명 부분 일치"),
         committee: str | None = Query(None, description="소관위원회 부분 일치"),
         era: str | None = Query(None, description="예: 제22대"),
+        sector: str | None = Query(None, description="업종 코드(예: TECH). 영향 분석 결과로 거른다"),
+        min_score: float = Query(0.25, ge=0, le=1, description="sector 와 함께: 최소 업종 점수"),
         limit: int = Query(20, ge=1, le=200),
         offset: int = Query(0, ge=0),
     ) -> BillPage:
+        if sector and sector not in SECTOR_CODES:
+            raise HTTPException(422, f"알 수 없는 업종 코드: {sector}")
         stmt = select(Bill)
         if q:
             stmt = stmt.where(Bill.name.contains(q.strip()))
@@ -293,13 +399,25 @@ def create_app(
             stmt = stmt.where(Bill.committee.contains(committee.strip()))
         if era:
             stmt = stmt.where(Bill.era == era)
+        order = (Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
         with session_factory() as session:
+            if sector and not _store_fresh(session, era, fingerprint):
+                # 저장된 결과가 없거나 일부만 있으면 그 자리에서 계산(작은 DB·베타용)
+                cache = ImpactCache(session, dictionary)
+                hits = [
+                    b
+                    for b in session.scalars(stmt.order_by(*order))
+                    if any(x.code == sector and x.score >= min_score for x in cache.get(b).sectors)
+                ]
+                return BillPage(
+                    total=len(hits), items=[to_summary(b) for b in hits[offset : offset + limit]]
+                )
+            if sector:
+                stmt = stmt.join(BillImpactSector, BillImpactSector.bill_id == Bill.bill_id).where(
+                    BillImpactSector.code == sector, BillImpactSector.score >= min_score
+                )
             total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-            rows = session.scalars(
-                stmt.order_by(Bill.proposed_on.desc().nulls_last(), Bill.bill_no.desc())
-                .limit(limit)
-                .offset(offset)
-            ).all()
+            rows = session.scalars(stmt.order_by(*order).limit(limit).offset(offset)).all()
             return BillPage(total=total, items=[to_summary(b) for b in rows])
 
     @app.get("/bills/{bill_id}", response_model=BillDetail)
@@ -417,14 +535,20 @@ def create_app(
 
 
     # ------------------------------------------------------------- 영향 분석 v0 (A-11 초안 · D-11 · D-12)
-    # 결과를 저장하지 않고 요청 때 계산한다(베타). 저장·매일 재계산은 D-11 후속에서.
+    # D-11: 저장된 결과(bill_impacts)가 최신이면 쓰고, 아니면 요청 때 계산한다.
     @app.get("/bills/{bill_id}/impact")
     def bill_impact(bill_id: str) -> dict[str, Any]:
         with session_factory() as session:
             bill = session.get(Bill, bill_id)
             if bill is None:
                 raise HTTPException(404, "법안을 찾을 수 없습니다")
-            return {**_impact_of(bill, dictionary).to_dict(), "source": SOURCE}
+            notice = open_notices(session, [bill_id], _today()).get(bill_id)
+            return {
+                **ImpactCache(session, dictionary).get(bill).to_dict(),
+                "notice": notice,
+                "ai": load_outputs(session, [bill_id]).get(bill_id),
+                "source": SOURCE,
+            }
 
     @app.get("/sectors", response_model=list[SectorCount])
     def sectors(era: str | None = Query(None, description="예: 제22대")) -> list[SectorCount]:
@@ -433,11 +557,41 @@ def create_app(
         if era:
             stmt = stmt.where(Bill.era == era)
         with session_factory() as session:
-            for bill in session.scalars(stmt):
-                imp = _impact_of(bill, dictionary)
-                for s in imp.sectors:
-                    counts[s.code][0] += 1
-                    counts[s.code][1] += imp.urgency["score"] >= 0.6
+            if _store_fresh(session, era, fingerprint):
+                q = (
+                    select(
+                        BillImpactSector.code,
+                        func.count(),
+                        func.sum(case((BillImpact.urgency >= 0.6, 1), else_=0)),
+                    )
+                    .join(BillImpact, BillImpact.bill_id == BillImpactSector.bill_id)
+                    .join(Bill, Bill.bill_id == BillImpactSector.bill_id)
+                    .group_by(BillImpactSector.code)
+                )
+                if era:
+                    q = q.where(Bill.era == era)
+                for code, n, urgent in session.execute(q):
+                    if code in counts:
+                        counts[code] = [n, int(urgent or 0)]
+                # 업종을 판단 못 한 법안(UNKNOWN)은 업종 표에 없으므로 따로 센다
+                unknown = (
+                    select(func.count(), func.sum(case((BillImpact.urgency >= 0.6, 1), else_=0)))
+                    .select_from(BillImpact)
+                    .join(Bill, Bill.bill_id == BillImpact.bill_id)
+                    .where(BillImpact.top_sector == "UNKNOWN")
+                )
+                if era:
+                    unknown = unknown.where(Bill.era == era)
+                n_unknown, urgent_unknown = session.execute(unknown).one()
+                counts["UNKNOWN"] = [n_unknown or 0, int(urgent_unknown or 0)]
+            else:
+                bills = session.scalars(stmt).all()
+                cache = ImpactCache(session, dictionary, bills)
+                for bill in bills:
+                    imp = cache.get(bill)
+                    for s in imp.sectors:
+                        counts[s.code][0] += 1
+                        counts[s.code][1] += imp.urgency["score"] >= 0.6
         return [
             SectorCount(code=c, label=SECTOR_CODES[c], bills=n, urgent=u)
             for c, (n, u) in counts.items()
@@ -492,11 +646,13 @@ def create_app(
             if era:
                 stmt = stmt.where(Bill.era == era)
             found: list[CompanyImpact] = []
-            for bill in session.scalars(stmt):
+            bills = session.scalars(stmt).all()
+            cache = ImpactCache(session, dictionary, bills)
+            for bill in bills:
                 text = f"{bill.name or ''} {bill.summary_text or ''}"
                 if any(x in (bill.name or "") for x in company.exclude_keywords):
                     continue
-                imp = _impact_of(bill, dictionary)
+                imp = cache.get(bill)
                 if not include_ended and imp.urgency["stage"].startswith("종료"):
                     continue
                 rel, reasons = relevance(imp, company.sectors, company.keywords, text)
@@ -512,8 +668,31 @@ def create_app(
                         impact=imp.to_dict(),
                     )
                 )
+            today = _today()
+            ids = [x.bill.bill_id for x in found]
+            notices = open_notices(session, ids, today)
+            by_id = {b.bill_id: b for b in bills}
+            changed = changed_recently(session, [by_id[i] for i in ids], today)
+            ai = load_outputs(session, ids)
+            for x in found:
+                x.notice = notices.get(x.bill.bill_id)
+                x.changed_this_week = x.bill.bill_id in changed
+                x.ai = ai.get(x.bill.bill_id)
+                if x.notice:  # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다
+                    boost = notice_urgency(x.notice["days_left"])
+                    if boost > x.impact["urgency"]["score"]:
+                        x.priority = round(x.relevance * boost, 3)
+                        x.reasons = [*x.reasons, f"입법예고 의견 제출 마감 D-{x.notice['days_left']}"]
         found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
-        return CompanyImpactPage(company=company, total=len(found), items=found[:limit])
+        metrics = summary_metrics(
+            [
+                {"impact": x.impact, "notice": x.notice, "changed_this_week": x.changed_this_week}
+                for x in found
+            ]
+        )
+        return CompanyImpactPage(
+            company=company, total=len(found), items=found[:limit], metrics=metrics
+        )
 
     return app
 

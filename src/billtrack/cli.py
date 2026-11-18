@@ -27,9 +27,11 @@ from .client import (
 from .config import Settings
 from .crawler import Crawler, RunReport
 from .db import init_db, make_engine, make_session_factory
+from .impact_store import DEFAULT_DICTIONARY_PATH, recompute
 from .models import Alert, Bill, Event, SyncRun, Watchlist, utcnow
 from .ops import check_runs, exit_code
 from .scheduler import build_scheduler
+from .sectors import load_dictionary
 
 log = logging.getLogger("billtrack")
 
@@ -96,6 +98,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("stats", help="DB 현황")
     sub.add_parser("health", help="정기 실행 점검(멈춤·실패 감지, 문제 있으면 종료 코드 1)")
+    p = sub.add_parser("impacts", help="영향 분석 결과 저장·재계산(바뀐 법안만, D-11)")
+    p.add_argument("--force", action="store_true", help="전부 다시 계산(사전·분석기를 고쳤을 때)")
+    p.add_argument("--era", default=None, help="예: 제22대 (기본: 전체)")
+    p = sub.add_parser("local-ai", help="3줄 요약·영향 대상 추출(외부 AI API 없이, A-04 대체)")
+    p.add_argument("--force", action="store_true", help="모든 법안 다시 계산")
     return parser
 
 
@@ -266,6 +273,40 @@ def cmd_watch(args: argparse.Namespace, sf: Any) -> int:
     return 0
 
 
+def _refresh_impacts(sf: Any, *, force: bool = False, era: str | None = None) -> bool:
+    """영향 분석 결과를 갱신한다. 실패하면 False(daily·weekly 에서는 수집 결과를 지키려고 계속 진행, D-11)."""
+    try:
+        st = recompute(sf, load_dictionary(DEFAULT_DICTIONARY_PATH), era=era, force=force)
+        print(f"영향 분석: 확인 {st.checked}건, 다시 계산 {st.updated}건, 그대로 {st.unchanged}건")
+        return True
+    except Exception:
+        log.exception("영향 분석 재계산 실패(수집 결과는 저장됨)")
+        return False
+
+
+def _refresh_local_ai(sf: Any, *, force: bool = False) -> bool:
+    """제안이유가 있는 법안의 3줄 요약·영향 대상을 갱신한다(외부 AI API 호출 없음)."""
+    from .local_ai import refresh
+
+    try:
+        st = refresh(sf, force=force)
+        print(f"요약·영향 대상: 확인 {st.checked}건, 다시 계산 {st.updated}건, 그대로 {st.unchanged}건, 실패 {st.failed}건")
+        return st.failed == 0
+    except Exception:
+        log.exception("요약·영향 대상 계산 실패(수집 결과는 저장됨)")
+        return False
+
+
+def _collect_notices() -> None:
+    """D-05 입법예고 수집을 매일·매주 작업에 붙인다(D-09). 실패해도 법안 수집 결과는 그대로 둔다."""
+    from .d05_collector import fetch_and_save
+
+    try:
+        print(f"입법예고: {fetch_and_save()}건 저장·갱신")
+    except Exception as exc:  # 입법예고 실패가 정기 실행 전체를 멈추지 않게
+        print(f"입법예고 수집 실패({type(exc).__name__}): 다음 실행 때 다시 시도합니다.")
+
+
 def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | None) -> RunReport:
     engine = make_engine(settings.database_url)
     try:
@@ -273,7 +314,12 @@ def _job_runner(settings: Settings, kind: str, transport: httpx.BaseTransport | 
         sf = make_session_factory(engine)
         with AssemblyClient(settings, transport=transport) as client:
             crawler = Crawler(settings, client, sf)
-            return crawler.run_daily() if kind == "daily" else crawler.run_weekly()
+            report = crawler.run_daily() if kind == "daily" else crawler.run_weekly()
+        if transport is None:  # 실제 실행에서만(테스트의 가짜 API 에는 입법예고 응답이 없다)
+            _collect_notices()
+        _refresh_impacts(sf)
+        _refresh_local_ai(sf)
+        return report
     finally:
         engine.dispose()
 
@@ -325,6 +371,10 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
                 return 0
             if args.command == "stats":
                 return cmd_stats(sf)
+            if args.command == "impacts":  # 직접 실행할 때는 실패를 종료 코드로 알린다
+                return 0 if _refresh_impacts(sf, force=args.force, era=args.era) else 1
+            if args.command == "local-ai":
+                return 0 if _refresh_local_ai(sf, force=args.force) else 1
             if args.command == "health":
                 return cmd_health(sf)
             if args.command == "watch":

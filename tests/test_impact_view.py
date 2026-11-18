@@ -6,6 +6,7 @@ from billtrack.impact import analyze, relevance
 from billtrack.impact_view import (
     evidence_lines,
     level,
+    notice_line,
     plain_sentence,
     sector_rows,
     split_groups,
@@ -72,19 +73,24 @@ def test_direction_is_marked_as_estimate():
 
 
 def test_split_groups_and_metrics():
+    notice = {"end_date": "2026-11-20", "days_left": 2, "link": "https://example.com/n"}
     items = [
-        {"group": "우리 업종", "priority": 0.2, "impact": {"urgency": {"score": 0.3}}},
+        {"group": "우리 업종", "priority": 0.2, "impact": {"urgency": {"score": 0.3}}, "notice": notice},
         {"group": "모든 기업 공통", "priority": 0.3, "impact": {"urgency": {"score": 0.6}}},
-        {"group": "우리 업종", "priority": 0.5, "impact": {"urgency": {"score": 0.8}}},
+        {"group": "우리 업종", "priority": 0.5, "impact": {"urgency": {"score": 0.8}}, "changed_this_week": True},
     ]
     g = split_groups(items)
     assert [x["priority"] for x in g["우리 업종"]] == [0.5, 0.2]
     assert summary_metrics(items) == {
         "관련 법안": 3,
-        "우리 업종": 2,
-        "모든 기업 공통": 1,
         "서둘러 볼 것": 2,
+        "의견 제출 가능": 1,
+        "이번 주 변동": 1,
     }
+    assert notice_line(items[0]) == (
+        "📢 입법예고 중 · 의견 제출 마감 2026-11-20 (D-2) · [의견 제출하러 가기](https://example.com/n)"
+    )
+    assert notice_line(items[1]) is None
 
 
 def test_sector_rows_order_and_highlight():
