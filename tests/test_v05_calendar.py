@@ -7,7 +7,6 @@ from dashboard.v05.deadline_calendar import (
     sort_by_deadline,
 )
 
-
 TODAY = date(2026, 11, 19)
 
 

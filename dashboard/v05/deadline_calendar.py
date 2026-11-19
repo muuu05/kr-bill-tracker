@@ -11,7 +11,6 @@ from sqlalchemy import inspect, select
 from billtrack.config import Settings
 from billtrack.d05_collector import notices
 from billtrack.db import make_engine
-
 from dashboard.v05.sample_data import get_sample_notices
 
 
@@ -120,13 +119,13 @@ def render_calendar(notice_list: list[dict], today: date) -> None:
     weekdays = ["월", "화", "수", "목", "금", "토", "일"]
     header = st.columns(7)
 
-    for column, weekday in zip(header, weekdays):
+    for column, weekday in zip(header, weekdays, strict=True):
         column.markdown(f"**{weekday}**")
 
     for week in calendar.monthcalendar(year, month):
         columns = st.columns(7)
 
-        for column, day in zip(columns, week):
+        for column, day in zip(columns, week, strict=True):
             with column:
                 if day == 0:
                     st.write(" ")
