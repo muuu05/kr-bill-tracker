@@ -1,0 +1,47 @@
+﻿bill_id,name,committee,gold_sectors,pred_sectors,gold_direction,pred_direction,direction_basis
+PRC_T2R5S0Q6P0P5X0Y9W1W1V3V0U7C4C1,디지털자산기본법안,정무위원회,FINANCE;TECH,FINANCE,규제강화,규제강화,summary_rule
+PRC_L2T4T0S9Q1R9P1Q5X0Y7W1X2V4W9U1,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,TECH;WELFARE,TECH,규제강화,불명,none
+PRC_E2L5M0K9J2J9R1R5P4R3P4P6N6O1K2,배달플랫폼 거래 공정화에 관한 법률안,정무위원회,FINANCE;LABOR;WELFARE,FINANCE,규제강화,규제강화,summary_rule
+PRC_I2G5G0P2P2N1O1N1L1L8H5I6G9G2F4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,FINANCE;TECH,TECH,규제강화,불명,none
+PRC_I2G5H0P9N2O5M1N2L2M1U3U7S5T1S0,개인정보 보호법 일부개정법률안,정무위원회,TECH;WELFARE,TECH;FINANCE,규제강화,규제강화,summary_rule
+PRC_I2H5C1L2T0K4O1G5F1O7V3B6R8A0X5,반도체산업 경쟁력 강화 및 지원에 관한 특별법안(대안),산업통상자원중소벤처기업위원회,MANUFACTURING;TECH,MANUFACTURING,지원,규제강화,summary_rule
+PRC_R2Q4Y0X6W2U6V1R3Q5O4N0V0W8U8T2,인공지능 개발 및 이용 등에 관한 법률안,과학기술정보방송통신위원회,TECH,TECH,규제강화,지원,summary_rule
+PRC_N2M4L0R9Q2P4O1K3K4I8P3N4M0L0U8,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,TECH;TOURISM,TECH,규제강화,규제강화,summary_rule
+PRC_T2R5Q0Q2Y1Z0X1Y4W5X3V5D1D8C1D5,정보통신 진흥 및 융합 활성화 등에 관한 특별법 일부개정법률안,과학기술정보방송통신위원회,OTHER;TECH,TECH,불명,지원,summary_rule
+PRC_R2X4J0R9O3L0E1L1F3A1T5X7T9S5N0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안(대안),과학기술정보방송통신위원회,TECH;TOURISM;WELFARE,TECH,규제강화,불명,none
+PRC_Z2X5W0E9D1C5D1B8X5W8U4V7U2C5B4,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,OTHER;WELFARE,TECH,규제강화,규제강화,summary_rule
+PRC_L2Q6X0W6W1C7B1A5H3G2F0D8C0J4I5,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,OTHER;WELFARE,TECH,규제강화,규제강화,summary_rule
+PRC_Y2W6X0V1W2E6E2C1D1B8A4A1I1J7H0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,TECH;WELFARE,TECH,규제강화,규제강화,summary_rule
+PRC_N2V5W1U0U3T1T0S9S2O0O2N0N9M1K8,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,TECH;WELFARE,TECH,규제강화,규제강화,summary_rule
+PRC_B2C4B0J7I2H5F1B5C2B9Z3Y6N6J3H8,방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,FINANCE;TECH;WELFARE,TECH,규제강화,규제강화,summary_rule
+PRC_O2K4A1L1L2Z5P1B7I0A4R2Q3E3Y4V4,디지털포용법안(대안),과학기술정보방송통신위원회,TECH;WELFARE,TECH,지원,지원,summary_rule
+PRC_N2L6L0K3G1G3E1F4D3E9D0D2L2J9K7,방송법 일부개정법률안,과학기술정보방송통신위원회,OTHER;WELFARE,TECH,불명,규제완화,summary_rule
+PRC_B2Z5A1Z2G1H1F1G1E0F2D3E8L6K2L5,국회법 일부개정법률안,국회운영위원회,PUBLIC,PUBLIC,규제강화,불명,none
+PRC_R2H5F0C8L0K7O1L6K2T5R0O4X7V0U3,관세법 일부개정법률안,기획재정위원회,MANUFACTURING,FINANCE,규제완화,규제완화,summary_rule
+PRC_G2E5F0D9E2C3C1Y8X4X7V2W4U1V6D2,산업안전보건법 일부개정법률안,기후에너지환경노동위원회,CONSTRUCTION;LABOR,LABOR,지원,규제강화,summary_rule
+ARC_Z2R4S0U7E1B2N1F5H4C1W1Y6Z9J6Y8,항만공사법 일부개정법률안,농림축산식품해양수산위원회,FINANCE,AGRICULTURE,규제강화,규제강화,summary_rule
+PRC_O2Q6O0O3W1X2V1T0U3S7T3B8B8Z8A3,조세특례제한법 일부개정법률안,재정경제기획위원회,FINANCE,OTHER;FINANCE,규제완화,불명,none
+PRC_H2G6U0T5S1H9B0A9Z3H3H3D9M3L7J6,주식회사 등의 외부감사에 관한 법률 일부개정법률안,정무위원회,FINANCE,FINANCE,규제강화,불명,none
+ARC_S2T4D1U1R2W8P1N0Q0B2Q4S8Y0F0M0,국가안보기술연구원법안,정보위원회,OTHER;TECH,PUBLIC,지원,지원,summary_rule
+PRC_P2P4L0M6K1I2J1H5I1P6Q3P3P1N2O0,물의 재이용 촉진 및 지원에 관한 법률 일부개정법률안,환경노동위원회,UNKNOWN,UNKNOWN,지원,불명,none
+PRC_P2K6L0J3K1I2J1H3P5Q9O1P1N8O8M9,방송법 일부개정법률안,과학기술정보방송통신위원회,UNKNOWN,TECH,불명,지원,summary_rule
+PRC_L2J4K1F1G1E2F1D0E1C4K0L4J5J1I1,초·중등교육법 일부개정법률안,교육위원회,OTHER;WELFARE,EDUCATION,지원,지원,summary_rule
+PRC_E2D4B0C8A0B1J1J6H5I6H4F0F4N3O3,주차장법 일부개정법률안,국토교통위원회,OTHER,UNKNOWN,규제강화,규제강화,summary_rule
+PRC_Y2X4U0S7H1G9A1Z3Y3X3F3C8B3K3M6,조세특례제한법 일부개정법률안,기획재정위원회,FINANCE,OTHER;FINANCE,지원,지원,summary_rule
+ARC_U2I4P1R0Z1Y6A1Z0B2N6M1F5O3O3O8,가족친화 사회환경의 조성 촉진에 관한 법률 일부개정법률안,성평등가족위원회,LABOR;WELFARE,WELFARE,규제완화,지원,summary_rule
+PRC_G2I6G0G4F1M5N1L4M1K5L3J4F3G2E6,울산과학기술원법 일부개정법률안,과학기술정보방송통신위원회,FINANCE;TECH,TECH,규제완화,지원,summary_rule
+PRC_P2T4S1T0B3A1Y1W1F1G7E5D9B9C2Z7,예비군법 일부개정법률안,국방위원회,OTHER,PUBLIC,불명,지원,summary_rule
+PRC_G2G6E0D6E2L5M1K7L4J8K1I0Q5R1P0,정보통신망 이용촉진 및 정보보호 등에 관한 법률 일부개정법률안,과학기술정보방송통신위원회,OTHER,TECH,불명,규제강화,summary_rule
+PRC_D2E6C0B9B2Z1A1I7J1H7H1G5G4F3T8,특별감찰관법 일부개정법률안,법제사법위원회,UNKNOWN,PUBLIC,불명,불명,none
+PRC_O2M6N0D8B2C8A1B6Z3A9H3G3H8F7F8,음악산업진흥에 관한 법률 일부개정법률안,문화체육관광위원회,UNKNOWN,TOURISM,불명,규제강화,summary_rule
+PRC_T2U6T0O9P0N8N1M4N4L5L0U0S4S6Q8,인공지능 및 데이터 기반 행정 활성화에 관한 법률 일부개정법률안,행정안전위원회,TECH,PUBLIC,규제강화,불명,none
+PRC_1EA54D8EDC98413FADB278A5D04F5D,지방교육재정교부금법 일부개정법률안,교육위원회,EDUCATION;FINANCE,EDUCATION,불명,규제완화,summary_rule
+PRC_G2F6D0E9C1C6L1L5J0K6J1H5H2P7Q2,한국해양과학기술원법 일부개정법률안,농림축산식품해양수산위원회,TECH,AGRICULTURE,지원,지원,summary_rule
+PRC_974F5E9BB1444132804E4850332AD9,조세특례제한법 일부개정법률안,재정경제기획위원회,FINANCE;LABOR,OTHER;FINANCE,규제강화,불명,none
+PRC_76906B05D9BF477899FAD1D984D4DD,기간제 및 단시간근로자 보호 등에 관한 법률 일부개정법률안,기후에너지환경노동위원회,LABOR,UNKNOWN,규제강화,지원,summary_rule
+PRC_3F65E871A6874156932819F950AA73,전통시장 및 상점가 육성을 위한 특별법 일부개정법률안,산업통상자원중소벤처기업위원회,OTHER,MANUFACTURING,지원,지원,summary_rule
+PRC_BC41BCAEA1C64683BD5E8EA79B6575,집합건물의 소유 및 관리에 관한 법률 일부개정법률안,법제사법위원회,UNKNOWN,PUBLIC,불명,규제강화,summary_rule
+PRC_0054902AFB6E4F7490169B3D345758,서남권투자공사 설립 및 운영에 관한 법률안,정무위원회,CONSTRUCTION,FINANCE,지원,지원,summary_rule
+PRC_5F25976A2C1740D4B570ED9F4B7216,산업 디지털 전환 및 인공지능 활용 촉진법 일부개정법률안,산업통상자원중소벤처기업위원회,TECH,MANUFACTURING,지원,불명,none
+PRC_13D13E5C1AC146229BE09AA0DE44EB,독점규제 및 공정거래에 관한 법률 일부개정법률안,정무위원회,FINANCE,OTHER;FINANCE,규제강화,규제강화,summary_rule
+PRC_39D3FD59FBE349719AA52EF1D130A9,질서위반행위규제법 일부개정법률안,법제사법위원회,UNKNOWN,PUBLIC,불명,규제강화,summary_rule

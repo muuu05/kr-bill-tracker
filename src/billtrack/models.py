@@ -152,3 +152,46 @@ class SyncRun(Base):
     summaries_filled: Mapped[int] = mapped_column(Integer, default=0)
     alerts_created: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class BillImpact(Base):
+    """영향 분석 결과 저장(작업 D-11). 매일 수집 뒤 바뀐 법안만 다시 계산한다.
+
+    input_key 는 (법안 원본 해시, 제안이유 해시, 사전 지문, 분석기 버전)의 해시라서,
+    셋 중 하나라도 바뀌면 다시 계산되고 그대로면 건너뛴다.
+    """
+
+    __tablename__ = "bill_impacts"
+
+    bill_id: Mapped[str] = mapped_column(ForeignKey("bills.bill_id"), primary_key=True)
+    input_key: Mapped[str] = mapped_column(String(64))
+    top_sector: Mapped[str | None] = mapped_column(String(32), index=True)
+    common_law: Mapped[str | None] = mapped_column(String(16), index=True)
+    direction: Mapped[str | None] = mapped_column(String(16))
+    urgency: Mapped[float] = mapped_column(default=0.0)
+    ended: Mapped[bool] = mapped_column(Boolean, default=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)  # Impact.to_dict()
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class BillImpactSector(Base):
+    """법안 × 업종 점수(한 법안이 여러 업종). /bills?sector= 와 /sectors 를 SQL 로 빠르게 세려고 둔다."""
+
+    __tablename__ = "bill_impact_sectors"
+    __table_args__ = (Index("ix_impact_sector_code_score", "code", "score"),)
+
+    bill_id: Mapped[str] = mapped_column(ForeignKey("bills.bill_id"), primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    score: Mapped[float] = mapped_column(default=0.0)
+
+
+class BillAiOutput(Base):
+    """로컬 요약·영향 대상 추출 결과(A-04 대체, 외부 AI API 사용 안 함). 제안이유가 바뀌면 다시 계산."""
+
+    __tablename__ = "bill_ai_outputs"
+
+    bill_id: Mapped[str] = mapped_column(ForeignKey("bills.bill_id"), primary_key=True)
+    input_key: Mapped[str] = mapped_column(String(64))
+    method: Mapped[str] = mapped_column(String(32))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
