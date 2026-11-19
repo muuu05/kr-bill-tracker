@@ -7,6 +7,9 @@ NULL,committee,138,
 NULL,proc_result,15686,
 NULL,summary_text,22725,
 NULL date,promulgated_on,21020,
+Date anomaly,promulgated_before_proposed,0,
+Date anomaly,proposed_before_assembly_start,0,
+Date anomaly,dates_after_reference,0,
 Duplicate detail,BILL_NO,2,era=제22대; bill_no=2209676; bill_id=GOV_D2B5O0F4T0X8X1C7W4A6A0D1O3K6B1; id_prefix=GOV; name=헌법재판소법 일부개정법률안(대안)
 Duplicate detail,BILL_NO,2,era=제22대; bill_no=2209676; bill_id=PRC_D2B5O0F4T0X8X1C7W4A6A0D1O3K6B1; id_prefix=PRC; name=헌법재판소법 일부개정법률안(대안)
 Duplicate detail,BILL_NO,2,era=제22대; bill_no=2208496; bill_id=GOV_O2N5B0A2A2G5E1H4Z3B8V3K4T3R5P6; id_prefix=GOV; name=상법 일부개정법률안(대안)
