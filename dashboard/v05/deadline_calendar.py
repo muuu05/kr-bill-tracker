@@ -5,7 +5,6 @@ import calendar
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-import streamlit as st
 from sqlalchemy import inspect, select
 
 from billtrack.config import Settings
@@ -96,6 +95,7 @@ STATUS_LABELS = {
 
 def render_calendar(notice_list: list[dict], today: date) -> None:
     """Render a monthly calendar with notice deadline counts."""
+    import streamlit as st
     st.subheader("월별 입법예고 마감 달력")
 
     selected_month = st.date_input(
@@ -145,6 +145,7 @@ def render_calendar(notice_list: list[dict], today: date) -> None:
 
 def render_notice_list(notice_list: list[dict], today: date) -> None:
     """Render all notices sorted by deadline."""
+    import streamlit as st
     st.subheader("입법예고 목록")
 
     sorted_notices = sort_by_deadline(notice_list)
@@ -189,6 +190,7 @@ def render_notice_list(notice_list: list[dict], today: date) -> None:
 
 
 def main() -> None:
+    import streamlit as st
     st.set_page_config(
         page_title="입법예고 마감 달력",
         page_icon="📅",
