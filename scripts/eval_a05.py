@@ -12,6 +12,8 @@ from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.pipeline import make_pipeline
 
 from billtrack.local_ai import analyze_text
+from billtrack.impact import analyze
+from billtrack.sectors import load_dictionary
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "labels/a02_gold_A_50.csv"
@@ -115,6 +117,32 @@ for i, r in enumerate(rows):
             "extra_sectors": ";".join(extra),
         })
 
+# Impact analyzer v0: same 50 bills, proposal reasons enabled
+dictionary = load_dictionary(ROOT / "dictionaries/law_sector.csv")
+impact_industry = np.zeros_like(gold_industry)
+impact_direction = []
+
+for i, r in enumerate(rows):
+    imp = analyze(
+        r["bill_id"], r["name"], r["committee"],
+        {}, r["summary_text"], dictionary
+    )
+    sectors = {s.code for s in imp.sectors if s.code != "UNKNOWN"}
+    if not sectors:
+        sectors = {"UNKNOWN"}
+    for j, label in enumerate(industry_labels):
+        impact_industry[i, j] = int(label in sectors)
+    impact_direction.append(imp.direction["value"])
+
+# Majority-class direction baseline
+majority_direction = max(
+    sorted(set(gold_direction)),
+    key=lambda label: sum(gold_direction == label)
+)
+majority_predictions = np.array(
+    [majority_direction] * len(rows)
+)
+
 def metrics(gold, pred, average):
     return (
         precision_score(gold, pred, average=average, zero_division=0),
@@ -126,6 +154,7 @@ comparison = []
 for model_name, industry, direction in [
     ("A-03 TF-IDF baseline (OOF)", baseline_industry, baseline_direction),
     ("A-04 local AI (in-sample)", local_industry, np.array(local_direction)),
+    ("Impact analyzer v0", impact_industry, np.array(impact_direction)),
 ]:
     for task, gold, pred in [
         ("industry", gold_industry, industry),
@@ -134,6 +163,12 @@ for model_name, industry, direction in [
         for average in ("micro", "macro"):
             p, r, f1 = metrics(gold, pred, average)
             comparison.append((model_name, task, average, p, r, f1))
+
+for average in ("micro", "macro"):
+    p, r, f1 = metrics(gold_direction, majority_predictions, average)
+    comparison.append((
+        "Majority-class baseline", "direction", average, p, r, f1
+    ))
 
 with (OUT / "comparison.csv").open("w", encoding="utf-8-sig", newline="") as f:
     writer = csv.writer(f)
@@ -186,9 +221,21 @@ report += [
     f"- {len(error_candidates)} bills have at least one local AI industry/direction error.",
     "- Five examples are saved in `outputs/a05/error_cases.csv`.",
     "",
+    "## Interpretation",
+    "",
+    "- Impact analyzer v0 achieves industry micro F1 0.4496 and macro F1 0.3312, compared with A-03's 0.3738 and 0.1441.",
+    "- A-04 sector_codes are auxiliary stakeholder-dictionary outputs, not the primary industry classifier. Their F1 should not be treated as the main system's industry performance.",
+    "- For direction, A-03 correctly predicts 29/50 bills (micro F1 0.58), only four more than the majority-class baseline (25/50, micro F1 0.50).",
+    "- Impact analyzer v0 direction micro F1 equals the majority-class baseline (0.50), while its macro F1 is higher (0.4055 vs 0.1667).",
+    "- These numerical differences do not establish statistically significant superiority. No formal pairwise significance test was conducted.",
+    "",
     "## Limitations",
     "",
     "- Only 50 gold-labeled bills were evaluated.",
+    "- All methods use the same 50 bills, but A-03 uses out-of-fold predictions whereas A-04 and v0 are evaluated directly without model fitting.",
+    "- The impact analyzer uses proposal reasons and the seed law-sector dictionary when no reviewed dictionary CSV is present.",
+    "- Industry evaluation includes UNKNOWN in the gold-label space; predictions outside the gold-label space are not represented in the indicator matrix.",
+    "- The sample is too small to justify definitive model rankings without uncertainty analysis.",
     "- Gold industry labels may contain codes not emitted by local AI.",
     "- Gold affected_groups is not sufficiently populated for group-name evaluation.",
     "- A-03 is cross-validated while A-04 is deterministic, so this is not a controlled model-vs-model experiment.",

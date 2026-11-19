@@ -7,3 +7,9 @@ A-04 local AI (in-sample),industry,micro,0.4231,0.1447,0.2157
 A-04 local AI (in-sample),industry,macro,0.3121,0.1626,0.1524
 A-04 local AI (in-sample),direction,micro,0.3800,0.3800,0.3800
 A-04 local AI (in-sample),direction,macro,0.3693,0.3482,0.2946
+Impact analyzer v0,industry,micro,0.5472,0.3816,0.4496
+Impact analyzer v0,industry,macro,0.4315,0.4024,0.3312
+Impact analyzer v0,direction,micro,0.5000,0.5000,0.5000
+Impact analyzer v0,direction,macro,0.4129,0.4066,0.4055
+Majority-class baseline,direction,micro,0.5000,0.5000,0.5000
+Majority-class baseline,direction,macro,0.1250,0.2500,0.1667
