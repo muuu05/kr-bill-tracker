@@ -237,6 +237,13 @@ def main():
         writer.writerow(["Metric", "Field", "Count", "Details"])
 
         writer.writerow([
+            "Reference date",
+            "report_run",
+            stats["reference_date"].isoformat(),
+            "",
+        ])
+
+        writer.writerow([
             "Total bills", "ALL", stats["total"], ""
         ])
 

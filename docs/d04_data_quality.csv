@@ -1,4 +1,5 @@
 ﻿Metric,Field,Count,Details
+Reference date,report_run,2026-11-19,
 Total bills,ALL,22725,
 Duplicate groups,BILL_NO,28,
 Duplicate records,BILL_NO,56,
