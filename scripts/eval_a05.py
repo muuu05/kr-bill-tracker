@@ -11,8 +11,8 @@ from sklearn.metrics import f1_score, precision_score, recall_score
 from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.pipeline import make_pipeline
 
-from billtrack.local_ai import analyze_text
 from billtrack.impact import analyze
+from billtrack.local_ai import analyze_text
 from billtrack.sectors import load_dictionary
 
 ROOT = Path(__file__).resolve().parents[1]
