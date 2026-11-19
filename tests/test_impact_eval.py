@@ -196,3 +196,15 @@ def test_sme_common_law_is_not_counted_as_false_positive(tmp_path):
     assert r.common_unscored == 1
     md = report(r, r, source="sme.csv")
     assert "정답 기준 밖 공통 법률(SME 등, 지표 제외) | 1건 | 1건" in md
+
+
+def test_overlap_metric_and_wilson_interval(gold):
+    from billtrack.impact_eval import wilson
+
+    r = evaluate(load_gold(gold), use_summary=False)
+    # B1(TECH 포함)·B2(OTHER 포함)는 하나라도 겹치고, B3(정답 HEALTH, 예측 없음)는 겹치지 않는다
+    assert r.overlap_hit == 2 and r.overlap_accuracy == 2 / 3
+    lo, hi = wilson(25, 50)  # 50% 의 95% 구간은 약 37~63%
+    assert round(lo, 2) == 0.37 and round(hi, 2) == 0.63
+    md = report(r, evaluate(load_gold(gold), use_summary=True))
+    assert "업종 하나라도 일치 (95% CI)" in md and "1순위 업종 적중률 (95% CI)" in md

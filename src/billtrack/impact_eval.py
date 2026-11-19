@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import re
 from collections import Counter
 from collections.abc import Iterable
@@ -106,7 +107,13 @@ class Result:
     direction_confusion: Counter[tuple[str, str]]
     common: PRF
     common_unscored: int = 0  # 분석기가 SME 등 정답 기준 밖의 공통 법률로 본 건수
+    overlap_hit: int = 0  # 예측 업종과 정답 업종이 하나라도 겹친 법안 수(둘 다 판단 불가면 일치)
     errors: list[dict[str, str]] = field(default_factory=list)
+
+    @property
+    def overlap_accuracy(self) -> float:
+        """업종 집합이 완전히 같지 않아도 하나라도 겹치면 맞은 것으로 센 비율(평가자끼리 비교와 같은 기준)."""
+        return self.overlap_hit / self.n if self.n else 0.0
 
     @property
     def top1_accuracy(self) -> float:
@@ -157,8 +164,11 @@ def evaluate(
         gold_set = set(g.sectors) - {"UNKNOWN"}
         if not pred:
             res.unknown_pred += 1
-        if pred and pred[0] in g.sectors:
+        # 정답이 '판단 불가(UNKNOWN)'이고 분석기도 업종을 내지 않았으면 일치로 센다
+        if (pred and pred[0] in g.sectors) or (not pred and "UNKNOWN" in g.sectors):
             res.top1_hit += 1
+        if pred_set & gold_set or (not pred_set and not gold_set):
+            res.overlap_hit += 1
         for code in pred_set | gold_set:
             p = per.setdefault(code, PRF())
             hit_p, hit_g = code in pred_set, code in gold_set
@@ -207,6 +217,21 @@ def _pct(x: float) -> str:
     return f"{x * 100:.1f}%"
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """비율 k/n 의 95% Wilson 신뢰구간. 표본이 작을 때(50건 등) 정규근사보다 안정적이다."""
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def _pct_ci(k: int, n: int) -> str:
+    lo, hi = wilson(k, n)
+    return f"{_pct(k / n if n else 0)} ({lo * 100:.0f}~{hi * 100:.0f}%)"
+
+
 def report(without: Result, with_summary: Result, *, source: str = "") -> str:
     """두 조건 비교 Markdown 보고서."""
 
@@ -234,16 +259,25 @@ def report(without: Result, with_summary: Result, *, source: str = "") -> str:
             f"{_pct(without.sector_micro.precision)} / {_pct(without.sector_micro.recall)}",
             f"{_pct(with_summary.sector_micro.precision)} / {_pct(with_summary.sector_micro.recall)}",
         ),
-        row("1순위 업종 적중률", _pct(without.top1_accuracy), _pct(with_summary.top1_accuracy)),
+        row(
+            "1순위 업종 적중률 (95% CI)",
+            _pct_ci(without.top1_hit, without.n),
+            _pct_ci(with_summary.top1_hit, with_summary.n),
+        ),
+        row(
+            "업종 하나라도 일치 (95% CI)",
+            _pct_ci(without.overlap_hit, without.n),
+            _pct_ci(with_summary.overlap_hit, with_summary.n),
+        ),
         row(
             "업종 판단 불가(UNKNOWN) 비율",
             _pct(without.unknown_pred / without.n if without.n else 0),
             _pct(with_summary.unknown_pred / with_summary.n if with_summary.n else 0),
         ),
         row(
-            "영향 방향 정확도(전체)",
-            _pct(without.direction_accuracy),
-            _pct(with_summary.direction_accuracy),
+            "영향 방향 정확도(전체, 95% CI)",
+            _pct_ci(without.direction_correct, without.direction_n),
+            _pct_ci(with_summary.direction_correct, with_summary.direction_n),
         ),
         row(
             "영향 방향을 정한 비율(불명 제외)",
@@ -291,6 +325,7 @@ def report(without: Result, with_summary: Result, *, source: str = "") -> str:
         f"틀린 법안 목록: 제안이유 없이 {len(without.errors)}건, 제안이유 사용 {len(with_summary.errors)}건 (오류 CSV 참고).",
         "",
         "※ 정답은 사람 평가자 1인 기준일 수 있다. 평가자 간 일치도(A-02)와 함께 해석한다.",
+        "※ 신뢰구간은 Wilson 95%. '업종 하나라도 일치'는 평가자끼리 업종을 비교할 때와 같은 느슨한 기준이다.",
     ]
     return "\n".join(lines) + "\n"
 
