@@ -1,0 +1,26 @@
+{
+  "_comment": "A-07 평가용 워치리스트. 결과를 보고 키워드를 고치지 않는다(사후 튜닝 금지). 각 워치리스트의 정답 = A-02 평가자 A 50건 중 industry_labels 에 gold_industry 가 하나라도 있는 법안.",
+  "watchlists": [
+    {
+      "name": "AI·정보통신 대관팀",
+      "gold_industry": "TECH",
+      "keywords": ["인공지능", "AI", "정보통신", "개인정보", "데이터", "플랫폼", "디지털", "소프트웨어", "클라우드", "반도체"],
+      "exclude_keywords": [],
+      "committee_baseline": ["과학기술정보방송통신"]
+    },
+    {
+      "name": "금융사 준법팀",
+      "gold_industry": "FINANCE",
+      "keywords": ["금융", "은행", "보험", "자본시장", "증권", "가상자산", "디지털자산", "투자", "대출", "신용"],
+      "exclude_keywords": [],
+      "committee_baseline": ["정무"]
+    },
+    {
+      "name": "HR·노무팀",
+      "gold_industry": "LABOR",
+      "keywords": ["근로", "노동", "고용", "산업안전", "임금", "노동조합", "해고", "파견"],
+      "exclude_keywords": [],
+      "committee_baseline": ["노동"]
+    }
+  ]
+}
