@@ -22,6 +22,10 @@ def test_classify_one_day_left():
     assert classify_deadline(date(2026, 11, 20), TODAY) == "1_day_left"
 
 
+def test_classify_two_days_left():
+    assert classify_deadline(date(2026, 11, 21), TODAY) == "3_days_left"
+
+
 def test_classify_three_days_left():
     assert classify_deadline(date(2026, 11, 22), TODAY) == "3_days_left"
 

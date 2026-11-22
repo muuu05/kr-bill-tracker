@@ -26,7 +26,7 @@ def classify_deadline(end_date: date | None, today: date) -> str:
         return "today"
     if days_left == 1:
         return "1_day_left"
-    if days_left == 3:
+    if days_left <= 3:
         return "3_days_left"
 
     return "in_progress"
@@ -87,7 +87,7 @@ STATUS_LABELS = {
     "overdue": "기한 초과",
     "today": "오늘 마감",
     "1_day_left": "1일 남음",
-    "3_days_left": "3일 남음",
+    "3_days_left": "3일 이내",
     "in_progress": "진행 중",
     "unknown": "날짜 미정",
 }
@@ -96,6 +96,7 @@ STATUS_LABELS = {
 def render_calendar(notice_list: list[dict], today: date) -> None:
     """Render a monthly calendar with notice deadline counts."""
     import streamlit as st
+
     st.subheader("월별 입법예고 마감 달력")
 
     selected_month = st.date_input(
@@ -146,6 +147,7 @@ def render_calendar(notice_list: list[dict], today: date) -> None:
 def render_notice_list(notice_list: list[dict], today: date) -> None:
     """Render all notices sorted by deadline."""
     import streamlit as st
+
     st.subheader("입법예고 목록")
 
     sorted_notices = sort_by_deadline(notice_list)
@@ -191,6 +193,7 @@ def render_notice_list(notice_list: list[dict], today: date) -> None:
 
 def main() -> None:
     import streamlit as st
+
     st.set_page_config(
         page_title="입법예고 마감 달력",
         page_icon="📅",
