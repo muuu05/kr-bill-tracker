@@ -5,9 +5,11 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\windows\register_tasks.ps1 -Remove    # 해제
 #
 # 등록되는 작업 (시각은 config.py 기본값과 같게 맞춤)
-#   billtrack-daily   매일 03:00   python -m billtrack daily   → logs\daily.log
-#   billtrack-weekly  일요일 04:00 python -m billtrack weekly  → logs\weekly.log
-#   billtrack-health  매일 09:00   python -m billtrack health  → logs\health.log
+#   billtrack-daily   매일 03:00   python -m billtrack daily   → logs\jobs\daily.log
+#   billtrack-weekly  일요일 04:00 python -m billtrack weekly  → logs\jobs\weekly.log
+#   billtrack-health  매일 09:00   python -m billtrack health  → logs\jobs\health.log
+# 각 작업은 run_job.ps1 을 실행한다(UTF-8 로그, 파이썬 종료 코드를 작업 결과로 전달).
+# -Python 에 상대 경로(.venv\Scripts\python.exe)를 주면 절대 경로로 바꿔 등록한다.
 # 인증키는 저장소 폴더의 .env 에서 읽는다(이 스크립트에 키를 넣지 않는다).
 # 컴퓨터가 꺼져 있던 시간의 실행은 켜진 뒤 한 번 따라잡는다(StartWhenAvailable).
 
@@ -18,6 +20,8 @@ param(
 $ErrorActionPreference = "Stop"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Names = "billtrack-daily", "billtrack-weekly", "billtrack-health"
+$Runner = Join-Path $Repo "scripts\windows\run_job.ps1"
+if (Test-Path -LiteralPath $Python) { $Python = (Resolve-Path -LiteralPath $Python).Path }
 
 if ($Remove) {
     foreach ($n in $Names) {
@@ -34,23 +38,23 @@ if (-not (Test-Path (Join-Path $Repo ".env"))) {
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $Repo "logs") | Out-Null
 
-function New-Job([string]$Command, [string]$Log) {
-    $cmd = "Set-Location -LiteralPath '$Repo'; " +
-        "Add-Content -Path 'logs\$Log' -Value ('==== ' + (Get-Date -Format s)); " +
-        "& '$Python' -m billtrack $Command *>> 'logs\$Log'"
-    New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command `"$cmd`""
+function New-Job([string]$Command) {
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Runner`" " +
+        "-Command $Command -Python `"$Python`""
+    New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arg -WorkingDirectory $Repo
 }
 
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Hours 3)
 
 Register-ScheduledTask -TaskName "billtrack-daily" -Force -Settings $settings `
-    -Action (New-Job "daily" "daily.log") -Trigger (New-ScheduledTaskTrigger -Daily -At 3:00am) | Out-Null
+    -Action (New-Job "daily") -Trigger (New-ScheduledTaskTrigger -Daily -At 3:00am) | Out-Null
 Register-ScheduledTask -TaskName "billtrack-weekly" -Force -Settings $settings `
-    -Action (New-Job "weekly" "weekly.log") `
+    -Action (New-Job "weekly") `
     -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 4:00am) | Out-Null
 Register-ScheduledTask -TaskName "billtrack-health" -Force -Settings $settings `
-    -Action (New-Job "health" "health.log") -Trigger (New-ScheduledTaskTrigger -Daily -At 9:00am) | Out-Null
+    -Action (New-Job "health") -Trigger (New-ScheduledTaskTrigger -Daily -At 9:00am) | Out-Null
 
 Get-ScheduledTask -TaskName $Names | Format-Table TaskName, State
-Write-Host "등록 완료. 바로 한 번 돌려 보려면: Start-ScheduledTask -TaskName billtrack-daily" -ForegroundColor Green
+Write-Host "등록 완료 (python: $Python)" -ForegroundColor Green
+Write-Host "바로 한 번: Start-ScheduledTask -TaskName billtrack-health; 결과: Get-Content logs\jobs\health.log -Tail 20"
