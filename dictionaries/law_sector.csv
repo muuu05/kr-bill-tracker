@@ -1,0 +1,30 @@
+﻿law_name,sector,weight,common_law
+정보통신망 이용촉진 및 정보보호 등에 관한 법률,TECH,1.0,
+개인정보 보호법,TECH,1.0,
+전자상거래 등에서의 소비자보호에 관한 법률,TECH,0.6,
+전자상거래 등에서의 소비자보호에 관한 법률,OTHER,0.4,
+인공지능 발전과 신뢰 기반 조성 등에 관한 기본법,TECH,1.0,
+전기통신사업법,TECH,1.0,
+근로기준법,LABOR,1.0,LABOR
+남녀고용평등과 일·가정 양립 지원에 관한 법률,LABOR,1.0,LABOR
+산업안전보건법,LABOR,1.0,LABOR
+고용보험법,LABOR,1.0,LABOR
+노동조합 및 노동관계조정법,LABOR,1.0,LABOR
+산업재해보상보험법,LABOR,1.0,LABOR
+독점규제 및 공정거래에 관한 법률,OTHER,1.0,FAIR_TRADE
+하도급거래 공정화에 관한 법률,OTHER,1.0,FAIR_TRADE
+가맹사업거래의 공정화에 관한 법률,OTHER,1.0,FAIR_TRADE
+대규모유통업에서의 거래 공정화에 관한 법률,OTHER,1.0,FAIR_TRADE
+표시·광고의 공정화에 관한 법률,OTHER,1.0,FAIR_TRADE
+조세특례제한법,OTHER,1.0,TAX
+지방세특례제한법,OTHER,1.0,TAX
+소득세법,OTHER,1.0,TAX
+지방세법,OTHER,1.0,TAX
+법인세법,OTHER,1.0,TAX
+부가가치세법,OTHER,1.0,TAX
+소상공인 보호 및 지원에 관한 법률,OTHER,1.0,SME
+대·중소기업 상생협력 촉진에 관한 법률,OTHER,1.0,SME
+벤처투자 촉진에 관한 법률,OTHER,1.0,SME
+벤처기업육성에 관한 특별법,OTHER,1.0,SME
+중소기업진흥에 관한 법률,OTHER,1.0,SME
+중소기업협동조합법,OTHER,1.0,SME
