@@ -314,6 +314,9 @@ def open_notices(session: Session, bill_ids: list[str], today: date) -> dict[str
     return out
 
 
+NOTICE_MIN_RELEVANCE = 0.5  # 관련도 '중간' 이상일 때만 입법예고 마감으로 순위를 올린다
+
+
 def notice_urgency(days_left: int) -> float:
     """입법예고 의견 제출 마감까지 남은 날로 정한 시급도(진행 단계 시급도보다 높으면 이것을 쓴다)."""
     return 0.95 if days_left <= 3 else 0.85 if days_left <= 7 else 0.7
@@ -690,7 +693,10 @@ def create_app(
                 x.notice = notices.get(x.bill.bill_id)
                 x.changed_this_week = x.bill.bill_id in changed
                 x.ai = ai.get(x.bill.bill_id)
-                if x.notice:  # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다
+                # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다.
+                # 키워드 하나나 위원회 기본값만으로 걸린 법안(관련도 0.3)까지 올리면
+                # 관련 낮은 법안이 위를 차지하므로 관련도 '중간' 이상만 올린다(11/23 시연 점검)
+                if x.notice and x.relevance >= NOTICE_MIN_RELEVANCE:
                     boost = notice_urgency(x.notice["days_left"])
                     if boost > x.impact["urgency"]["score"]:
                         x.priority = round(x.relevance * boost, 3)

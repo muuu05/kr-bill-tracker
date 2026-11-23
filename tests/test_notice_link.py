@@ -106,3 +106,13 @@ def test_open_notice_raises_priority(sf, client):
     after = tax_item(client)
     assert after["priority"] == round(after["relevance"] * 0.95, 3) > before["priority"]
     assert "입법예고 의견 제출 마감 D-2" in after["reasons"]
+
+
+def test_notice_does_not_raise_low_relevance(sf, client, monkeypatch):
+    monkeypatch.setattr(api_mod, "NOTICE_MIN_RELEVANCE", 0.99)  # 공통 법률(관련도 0.5)을 '낮음'으로 취급
+    before = tax_item(client)
+    add_notice(sf, TAX_BILL, TODAY + timedelta(days=2))
+    after = tax_item(client)
+    assert after["notice"]["days_left"] == 2  # 마감 정보는 그대로 보여 준다
+    assert after["priority"] == before["priority"]
+    assert not any(r.startswith("입법예고 의견 제출 마감") for r in after["reasons"])
