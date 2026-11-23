@@ -21,6 +21,7 @@ import streamlit as st
 
 from billtrack.impact_view import (
     ai_lines,
+    collapse_same_law,
     evidence_lines,
     level,
     notice_line,
@@ -112,29 +113,41 @@ st.caption(
     + (f" · {company['note']}" if company.get("note") else "")
 )
 
-page = api(
-    "GET",
-    f"/companies/{company['id']}/impacts",
-    params={
-        "include_ended": include_ended,
-        "limit": limit,
-        **({"era": era_param} if era_param else {}),
-    },
-)
+def load_impacts(status: str) -> dict[str, Any]:
+    """status: pending = 공포 전(아직 바뀔 수 있음), settled = 이미 공포된 법."""
+    return api(
+        "GET",
+        f"/companies/{company['id']}/impacts",
+        params={
+            "include_ended": include_ended,
+            "limit": limit,
+            "status": status,
+            **({"era": era_param} if era_param else {}),
+        },
+    )
+
+
+page = load_impacts("pending")
+settled = load_impacts("settled")
 items: list[dict[str, Any]] = page["items"]
 
-m = page.get("metrics") or summary_metrics(items)  # 상단 숫자는 관련 법안 전체 기준
+m = page.get("metrics") or summary_metrics(items)  # 상단 숫자는 관련 법안 전체(공포 포함) 기준
 cols = st.columns(4)
 for col, (label, value) in zip(cols, m.items(), strict=True):
     col.metric(label, f"{value:,}건")
-if page["total"] > len(items):
-    st.caption(
-        f"위 숫자는 관련 법안 전체 {page['total']:,}건 기준이고, 아래 목록은 우선순위 상위 {len(items)}건입니다."
-    )
+st.caption(
+    f"위 숫자는 관련 법안 전체 기준입니다. 아래 목록은 아직 바뀔 수 있는 법안(공포 전) {page['total']:,}건과 "
+    f"이미 공포된 법 {settled['total']:,}건을 나눠 우선순위 상위 {limit}건씩, 같은 법률을 고치는 법안은 하나로 묶어 보여 줍니다."
+)
 
 groups = split_groups(items)
-tab_ours, tab_common, tab_sectors = st.tabs(
-    [f"우리 업종 ({len(groups['우리 업종'])})", f"모든 기업 공통 ({len(groups['모든 기업 공통'])})", "업종별 현황"]
+tab_ours, tab_common, tab_settled, tab_sectors = st.tabs(
+    [
+        f"우리 업종 · 진행 중 ({len(groups['우리 업종'])})",
+        f"모든 기업 공통 ({len(groups['모든 기업 공통'])})",
+        f"이미 확정된 법 ({len(settled['items'])})",
+        "업종별 현황",
+    ]
 )
 
 
@@ -142,11 +155,13 @@ def render(group: list[dict[str, Any]]) -> None:
     if not group:
         st.info("이 조건에 맞는 법안이 없습니다.")
         return
-    for rank, it in enumerate(group, start=1):
+    for rank, (it, more) in enumerate(collapse_same_law(group), start=1):
         bill, imp = it["bill"], it["impact"]
         urg = imp["urgency"]
         badge = "🔴" if urg["score"] >= 0.6 else ("⚪" if urg["stage"].startswith("종료") else "🟡")
         head = f"{badge} {rank}. {bill['name']} · {urg['stage']} · 관련도 {level(it['relevance'])}"
+        if more:
+            head += f" · 같은 법률 개정안 {more}건 더"
         if it.get("notice"):
             head += f" · 📢 의견 제출 D-{it['notice']['days_left']}"
         if it.get("changed_this_week"):
@@ -159,7 +174,7 @@ def render(group: list[dict[str, Any]]) -> None:
                 st.markdown("  \n".join(lines))
             c1, c2, c3 = st.columns(3)
             c1.markdown(
-                f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 시급도 {it['priority'] / it['relevance']:.2f}"
+                f"**우선순위** {it['priority']:.2f}  \n관련도 {it['relevance']:.2f} × 진행도 {it['priority'] / it['relevance']:.2f}"
                 + (" (의견 제출 마감 반영)" if it['priority'] / it['relevance'] > urg['score'] + 1e-9 else "")
             )
             direction = imp["direction"]
@@ -177,12 +192,16 @@ def render(group: list[dict[str, Any]]) -> None:
 
 
 with tab_ours:
+    st.caption("아직 공포 전이라 내용이 바뀔 수 있는 법안입니다. 입법예고 중이면 의견을 낼 수 있습니다.")
     render(groups["우리 업종"])
 with tab_common:
     st.caption(
         "근로·공정거래·조세·중소기업 법률처럼 업종과 관계없이 모든 기업에 적용될 수 있는 법안입니다."
     )
     render(groups["모든 기업 공통"])
+with tab_settled:
+    st.caption("이미 공포돼 확정된 법입니다. 의견을 낼 단계는 지났으니 시행일과 준비할 일을 확인하세요.")
+    render(settled["items"])
 with tab_sectors:
     st.caption(
         "법률명 사전·소관위원회 기본값으로 나눈 업종별 법안 수입니다. 한 법안이 여러 업종에 들어갈 수 있습니다."
@@ -199,8 +218,8 @@ with tab_sectors:
                 "법안 수": st.column_config.ProgressColumn(
                     "법안 수", format="%d", min_value=0, max_value=top
                 ),
-                "시급(소관위 처리 이후)": st.column_config.ProgressColumn(
-                    "시급(소관위 처리 이후)", format="%d", min_value=0, max_value=top
+                "확정에 가까움(소관위 처리 이후)": st.column_config.ProgressColumn(
+                    "확정에 가까움(소관위 처리 이후)", format="%d", min_value=0, max_value=top
                 ),
                 "우리 업종": st.column_config.CheckboxColumn("우리 업종"),
             },

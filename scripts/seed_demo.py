@@ -32,9 +32,9 @@ DEMO_COMPANIES = (  # 가상 기업(시연용). 실제 기업이 아니다.
     },
     {
         "name": "가상 온라인 쇼핑몰",
-        "sectors": ["TECH", "OTHER"],
-        "keywords": ["전자상거래", "광고", "입점"],
-        "exclude_keywords": [],
+        "sectors": ["TECH"],  # 첫 고객은 TECH: 같은 업종 안에서 키워드로 순서가 달라지는 것을 보인다
+        "keywords": ["전자상거래", "광고", "입점", "소비자"],
+        "exclude_keywords": ["방송"],
         "note": "가상 기업(시연용)",
     },
 )

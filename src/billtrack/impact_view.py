@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-URGENT = 0.6  # 소관위 처리 이후(impact._urgency 의 단계 점수와 같은 기준)
+URGENT = 0.6  # 진행도 0.6 = 소관위 처리 이후(impact._urgency 의 단계 점수와 같은 기준)
+SETTLED_STAGE = "공포"  # 이미 확정된 법
 
 DIRECTION_TEXT = {
     "지원": "지원(혜택·사업 기회)이 늘어나는 쪽",
@@ -18,7 +19,7 @@ DIRECTION_TEXT = {
 
 
 def level(score: float) -> str:
-    """관련도·시급도 0~1 → 높음/중간/낮음."""
+    """관련도·진행도 0~1 → 높음/중간/낮음."""
     if score >= 0.7:
         return "높음"
     if score >= 0.4:
@@ -52,7 +53,7 @@ def plain_sentence(
     """법안 하나를 대표·실무자가 바로 읽을 수 있는 2~3문장으로.
 
     예: '전기통신사업법을 일부 고치는 법안입니다. 우리 회사의 업종(정보통신·AI)과 관련될 가능성이
-         높습니다. 지금 '소관위 처리' 단계까지 진행돼 서둘러 확인할 필요가 있습니다.'
+         높습니다. 지금 '소관위 처리' 단계까지 진행돼 확정에 가까워졌습니다. 내용을 미리 확인하세요.'
 
     company_sectors 를 주면 기업이 등록한 업종과 겹치는 업종 이름을 쓴다(A-09 명세 10절 7번).
     업종은 겹치지 않고 키워드로만 걸린 법안은 키워드를 근거로 말한다.
@@ -92,8 +93,10 @@ def plain_sentence(
     stage = urg.get("stage", "접수")
     if stage.startswith("종료"):
         third = "이미 처리가 끝나(폐기·철회 등) 지금 대응할 필요는 낮습니다."
+    elif stage == SETTLED_STAGE:
+        third = "이미 공포돼 확정된 법입니다. 시행일과 우리 회사가 준비할 일을 확인하세요."
     elif urg.get("score", 0) >= URGENT:
-        third = f"지금 '{stage}' 단계까지 진행돼 서둘러 확인할 필요가 있습니다."
+        third = f"지금 '{stage}' 단계까지 진행돼 확정에 가까워졌습니다. 내용을 미리 확인하세요."
     else:
         third = f"지금은 '{stage}' 단계로, 진행 상황을 지켜보면 됩니다."
 
@@ -105,17 +108,37 @@ def plain_sentence(
 
 
 def split_groups(items: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """'우리 업종' / '모든 기업 공통' 으로 나누고 각 그룹 안에서 우선순위(관련도×시급도) 순서를 유지한다."""
+    """'우리 업종' / '모든 기업 공통' 으로 나누고 각 그룹 안에서 우선순위(관련도×진행도) 순서를 유지한다."""
     groups: dict[str, list[dict[str, Any]]] = {"우리 업종": [], "모든 기업 공통": []}
     for it in items:
         groups.setdefault(it.get("group", "우리 업종"), []).append(it)
     for g in groups.values():
-        g.sort(key=lambda x: x.get("priority", 0), reverse=True)
+        g.sort(key=lambda x: (x.get("priority", 0), bool(x.get("keyword_hit"))), reverse=True)
     return groups
 
 
+def collapse_same_law(items: list[dict[str, Any]]) -> list[tuple[dict[str, Any], int]]:
+    """같은 법률을 고치는 법안이 줄줄이 이어지지 않게 법률마다 첫 법안(우선순위가 가장 높은 것)만 남긴다.
+
+    돌려주는 값: (대표 법안, 같은 법률 법안이 더 있는 수). 순서는 입력 순서(우선순위)를 따른다.
+    법률명을 읽지 못한 의안은 각각 따로 둔다.
+    """
+    order: list[str] = []
+    first: dict[str, dict[str, Any]] = {}
+    count: dict[str, int] = {}
+    for i, it in enumerate(items):
+        law = (it.get("impact") or {}).get("law_name") or f"__bill_{i}"
+        if law not in first:
+            order.append(law)
+            first[law] = it
+            count[law] = 0
+        else:
+            count[law] += 1
+    return [(first[k], count[k]) for k in order]
+
+
 def summary_metrics(items: list[dict[str, Any]]) -> dict[str, int]:
-    """보드 맨 위 숫자 4개(D-11 완료 기준 ④): 관련 법안·시급도 높음·의견 제출 가능·이번 주 변동."""
+    """보드 맨 위 숫자 4개(D-11 완료 기준 ④): 관련 법안·확정에 가까운 법안·의견 제출 가능·이번 주 변동."""
     urgent = sum(
         1
         for it in items
@@ -123,7 +146,7 @@ def summary_metrics(items: list[dict[str, Any]]) -> dict[str, int]:
     )
     return {
         "관련 법안": len(items),
-        "서둘러 볼 것": urgent,
+        "확정에 가까운 법안": urgent,
         "의견 제출 가능": sum(1 for it in items if it.get("notice")),
         "이번 주 변동": sum(1 for it in items if it.get("changed_this_week")),
     }
@@ -149,7 +172,7 @@ def sector_rows(
             "업종": c["label"],
             "코드": c["code"],
             "법안 수": c["bills"],
-            "시급(소관위 처리 이후)": c["urgent"],
+            "확정에 가까움(소관위 처리 이후)": c["urgent"],
             "우리 업종": c["code"] in highlight,
         }
         for c in counts

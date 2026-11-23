@@ -81,7 +81,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location -Lit
 # 4) 가상 기업 프로필(시연용, 실제 기업 아님)
 $companies = @(
     @{ name = "가상 AI SaaS 스타트업"; sectors = @("TECH"); keywords = @("인공지능", "개인정보", "클라우드"); exclude_keywords = @("방송"); note = "가상 기업(시연용) · 직원 30명" },
-    @{ name = "가상 온라인 쇼핑몰"; sectors = @("TECH", "OTHER"); keywords = @("전자상거래", "광고", "입점"); exclude_keywords = @(); note = "가상 기업(시연용)" }
+    @{ name = "가상 온라인 쇼핑몰"; sectors = @("TECH"); keywords = @("전자상거래", "광고", "입점", "소비자"); exclude_keywords = @("방송"); note = "가상 기업(시연용)" }
 )
 $ready = $false
 for ($i = 0; $i -lt 15; $i++) {
