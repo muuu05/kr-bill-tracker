@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from billtrack.impact import analyze, relevance
 from billtrack.impact_view import (
-    collapse_same_law,
     evidence_lines,
     level,
     notice_line,
@@ -166,12 +165,3 @@ def test_split_groups_puts_keyword_hit_first_on_tie():
         {"group": "우리 업종", "priority": 0.40, "keyword_hit": False, "bill": {"bill_id": "c"}},
     ]
     assert [x["bill"]["bill_id"] for x in split_groups(items)["우리 업종"]] == ["c", "b", "a"]
-
-
-def test_collapse_same_law_keeps_first_and_counts_rest():
-    def it(law, i):
-        return {"impact": {"law_name": law}, "bill": {"bill_id": i}}
-
-    items = [it("전기통신사업법", 1), it("개인정보 보호법", 2), it("전기통신사업법", 3), it(None, 4), it(None, 5)]
-    out = collapse_same_law(items)
-    assert [(x["bill"]["bill_id"], more) for x, more in out] == [(1, 1), (2, 0), (4, 0), (5, 0)]

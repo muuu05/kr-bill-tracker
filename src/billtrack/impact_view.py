@@ -117,26 +117,6 @@ def split_groups(items: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]
     return groups
 
 
-def collapse_same_law(items: list[dict[str, Any]]) -> list[tuple[dict[str, Any], int]]:
-    """같은 법률을 고치는 법안이 줄줄이 이어지지 않게 법률마다 첫 법안(우선순위가 가장 높은 것)만 남긴다.
-
-    돌려주는 값: (대표 법안, 같은 법률 법안이 더 있는 수). 순서는 입력 순서(우선순위)를 따른다.
-    법률명을 읽지 못한 의안은 각각 따로 둔다.
-    """
-    order: list[str] = []
-    first: dict[str, dict[str, Any]] = {}
-    count: dict[str, int] = {}
-    for i, it in enumerate(items):
-        law = (it.get("impact") or {}).get("law_name") or f"__bill_{i}"
-        if law not in first:
-            order.append(law)
-            first[law] = it
-            count[law] = 0
-        else:
-            count[law] += 1
-    return [(first[k], count[k]) for k in order]
-
-
 def summary_metrics(items: list[dict[str, Any]]) -> dict[str, int]:
     """보드 맨 위 숫자 4개(D-11 완료 기준 ④): 관련 법안·확정에 가까운 법안·의견 제출 가능·이번 주 변동."""
     urgent = sum(

@@ -179,6 +179,7 @@ class CompanyImpact(BaseModel):
     reasons: list[str]
     keyword_hit: bool = Field(False, description="기업이 등록한 키워드가 법안명·제안이유에 있음(같은 우선순위면 먼저)")
     settled: bool = Field(False, description="공포돼 이미 확정된 법(의견을 낼 단계는 지남)")
+    same_law_more: int = Field(0, description="per_law=true 일 때 같은 법률을 고치는 법안이 더 있는 수")
     impact: dict[str, Any]
     notice: dict[str, Any] | None = Field(
         None, description="입법예고 중이면 마감일·남은 일수·의견 제출 링크(D-05 수집 결과, BILL_ID로 연결)"
@@ -191,7 +192,8 @@ class CompanyImpact(BaseModel):
 
 class CompanyImpactPage(BaseModel):
     company: CompanyOut
-    total: int
+    total: int = Field(description="목록 단위 전체 수(per_law=true 면 법률 수)")
+    bills: int = Field(0, description="잘라 내기 전 법안 수(status 적용 후)")
     items: list[CompanyImpact]
     metrics: dict[str, int] = Field(
         default_factory=dict, description="보드 상단 숫자(잘라 내기 전 관련 법안 전체 기준)"
@@ -641,6 +643,9 @@ def create_app(
         status: Literal["pending", "settled"] | None = Query(
             None, description="pending=공포 전(아직 바뀔 수 있음), settled=공포된 법만. 없으면 전부"
         ),
+        per_law: bool = Query(
+            False, description="같은 법률을 고치는 법안은 우선순위가 가장 높은 하나만(나머지는 same_law_more)"
+        ),
     ) -> CompanyImpactPage:
         with session_factory() as session:
             c = session.get(Company, company_id)
@@ -702,8 +707,18 @@ def create_app(
         )
         if status:  # 상단 숫자(metrics)는 나누기 전 전체 기준 그대로
             found = [x for x in found if x.settled == (status == "settled")]
+        bills = len(found)
+        if per_law:  # 잘라 내기(limit) 전에 묶어야 상위 목록이 한 법률로 채워지지 않는다
+            first: dict[str, CompanyImpact] = {}
+            for x in found:
+                key = x.impact.get("law_name") or x.bill.bill_id
+                if key in first:
+                    first[key].same_law_more += 1
+                else:
+                    first[key] = x
+            found = list(first.values())
         return CompanyImpactPage(
-            company=company, total=len(found), items=found[:limit], metrics=metrics
+            company=company, total=len(found), bills=bills, items=found[:limit], metrics=metrics
         )
 
     return app

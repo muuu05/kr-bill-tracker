@@ -21,7 +21,6 @@ import streamlit as st
 
 from billtrack.impact_view import (
     ai_lines,
-    collapse_same_law,
     evidence_lines,
     level,
     notice_line,
@@ -122,6 +121,7 @@ def load_impacts(status: str) -> dict[str, Any]:
             "include_ended": include_ended,
             "limit": limit,
             "status": status,
+            "per_law": True,  # 같은 법률 개정안은 하나로(잘라 내기 전에 API 가 묶음)
             **({"era": era_param} if era_param else {}),
         },
     )
@@ -136,8 +136,8 @@ cols = st.columns(4)
 for col, (label, value) in zip(cols, m.items(), strict=True):
     col.metric(label, f"{value:,}건")
 st.caption(
-    f"위 숫자는 관련 법안 전체 기준입니다. 아래 목록은 아직 바뀔 수 있는 법안(공포 전) {page['total']:,}건과 "
-    f"이미 공포된 법 {settled['total']:,}건을 나눠 우선순위 상위 {limit}건씩, 같은 법률을 고치는 법안은 하나로 묶어 보여 줍니다."
+    f"위 숫자는 관련 법안 전체 기준입니다. 아래 목록은 아직 바뀔 수 있는 법안(공포 전) {page['bills']:,}건과 "
+    f"이미 공포된 법 {settled['bills']:,}건을 나누고, 같은 법률을 고치는 법안은 하나로 묶어 우선순위 상위 {limit}개 법률씩 보여 줍니다."
 )
 
 groups = split_groups(items)
@@ -155,7 +155,8 @@ def render(group: list[dict[str, Any]]) -> None:
     if not group:
         st.info("이 조건에 맞는 법안이 없습니다.")
         return
-    for rank, (it, more) in enumerate(collapse_same_law(group), start=1):
+    for rank, it in enumerate(group, start=1):
+        more = it.get("same_law_more", 0)
         bill, imp = it["bill"], it["impact"]
         urg = imp["urgency"]
         badge = "🔴" if urg["score"] >= 0.6 else ("⚪" if urg["stage"].startswith("종료") else "🟡")

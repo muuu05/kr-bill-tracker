@@ -164,6 +164,9 @@ def test_company_crud_and_impacts(client):
     assert all(not i["settled"] for i in pending["items"]) and all(i["settled"] for i in settled["items"])
     assert pending["metrics"] == page["metrics"]
     assert client.get(f"/companies/{cid}/impacts", params={"status": "x"}).status_code == 422
+    laws = client.get(f"/companies/{cid}/impacts", params={"per_law": True}).json()
+    assert laws["bills"] == page["total"]
+    assert laws["total"] + sum(i["same_law_more"] for i in laws["items"]) == page["total"]
     kw = {i["bill"]["name"]: i["keyword_hit"] for i in page["items"]}
     assert kw["농수산물 유통 및 가격안정에 관한 법률 일부개정법률안"] is True  # 키워드 '유통'
 
