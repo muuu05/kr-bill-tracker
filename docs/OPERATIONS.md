@@ -38,6 +38,19 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\register_tasks.ps1 -Rem
 - 원인: `-Python` 없이 등록해 시스템 파이썬으로 실행됨. 예전 등록 방식은 powershell 이 파이썬 실패와 상관없이 0 으로 끝났고,
   로그 한 파일에 UTF-8 줄과 UTF-16 출력이 섞여 `Select-String` 으로도 찾기 어려웠다.
 - 조치: `.venv` 파이썬으로 다시 등록, `run_job.ps1` 로 바꿔 종료 코드 전달·UTF-8 로그. 수동 `daily` 1회로 첫 성공 기록(sync_runs #3).
+- 다시 등록한 뒤에도 스케줄러로 띄운 작업은 결과 코드 0 만 남기고 아무것도 쓰지 못했다. 시험용 작업으로
+  powershell · cmd · python 을 각각 띄워 TEMP 폴더에 한 줄 쓰게 해 봐도 셋 다 쓰지 못했다(같은 명령을 직접 띄우면 정상).
+  백신이 3개(알약 · Windows Defender · McAfee) 깔린 노트북이라 보안 프로그램 쪽을 의심하지만 확인하지 못했다.
+
+### 작업 스케줄러가 안 되는 노트북: 시작프로그램 + 따라잡기 (`scripts/catchup.py`)
+
+로그인할 때 시작프로그램이 `pythonw scripts/catchup.py --loop --delay 120` 을 띄운다. 창 없이 떠 있으면서
+한 시간마다 `sync_runs` 를 보고, 마지막 성공이 daily 20시간 · weekly 7일보다 오래됐으면 그 작업을 돌린다.
+
+- 노트북을 계속 켜 둘 필요는 없다. 켜고 로그인하면 밀린 작업을 따라잡는다(하루 한 번은 켜야 health 가 정상).
+- 로그: `logs\jobs\catchup.log`(판단 기록), `logs\jobs\daily.log` · `weekly.log`(작업 출력).
+- 시작프로그램 파일: `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\billtrack-catchup.cmd`. 지우면 꺼진다.
+- 둘이 동시에 뜨지 않게 `logs\jobs\catchup.lock` 을 잡는다.
 
 다른 방법: 터미널을 계속 열어 둘 수 있으면 `python -m billtrack schedule`(프로세스 상주)도 된다.
 Linux/macOS 는 cron 에 `0 3 * * * cd <폴더> && python -m billtrack daily >> logs/daily.log 2>&1` 처럼 등록한다.
