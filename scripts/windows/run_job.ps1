@@ -9,11 +9,12 @@
 
 param(
     [Parameter(Mandatory = $true)][ValidateSet("daily", "weekly", "health")][string]$Command,
-    [string]$Python = "python"
+    [string]$Python = ""
 )
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location -LiteralPath $Repo
+if (-not $Python) { $Python = Join-Path $Repo ".venv\Scripts\python.exe" }  # 기본은 저장소 .venv(#44 리뷰)
 $LogDir = Join-Path $Repo "logs\jobs"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $Log = Join-Path $LogDir "$Command.log"

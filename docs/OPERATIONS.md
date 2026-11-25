@@ -24,7 +24,7 @@ Get-ScheduledTaskInfo billtrack-daily | Format-List LastRunTime, LastTaskResult 
 powershell -ExecutionPolicy Bypass -File scripts\windows\register_tasks.ps1 -Remove   # 해제
 ```
 
-- 가상환경을 쓰면 `-Python .venv\Scripts\python.exe` 를 붙인다.
+- 파이썬은 기본으로 저장소의 `.venv\Scripts\python.exe` 를 쓰고, 등록 전에 `import billtrack` 을 시험한다(실패하면 등록하지 않음). 다른 파이썬은 `-Python <경로>`.
 - 컴퓨터가 꺼져 있던 동안의 실행은 켜진 뒤 한 번 따라잡는다.
 - 로그는 `logs\jobs\<작업>.log`(UTF-8)에 쌓이고 git 에 올리지 않는다(.gitignore).
 - 작업 스케줄러는 `scripts\windows\run_job.ps1` 을 실행한다. 파이썬 종료 코드가 '마지막 실행 결과'에 그대로 나온다
@@ -51,6 +51,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\register_tasks.ps1 -Rem
 - 로그: `logs\jobs\catchup.log`(판단 기록), `logs\jobs\daily.log` · `weekly.log`(작업 출력).
 - 시작프로그램 파일: `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\billtrack-catchup.cmd`. 지우면 꺼진다.
 - 둘이 동시에 뜨지 않게 `logs\jobs\catchup.lock` 을 잡는다.
+- 작업 하나가 예외로 실패해도 로그에 남기고 다음 작업과 다음 주기 확인은 계속한다.
 
 다른 방법: 터미널을 계속 열어 둘 수 있으면 `python -m billtrack schedule`(프로세스 상주)도 된다.
 Linux/macOS 는 cron 에 `0 3 * * * cd <폴더> && python -m billtrack daily >> logs/daily.log 2>&1` 처럼 등록한다.

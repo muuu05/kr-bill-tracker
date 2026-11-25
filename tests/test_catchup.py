@@ -34,3 +34,33 @@ def test_thresholds_are_earlier_than_health():
     # health 는 daily 36시간 · weekly 8일에 오류/경고를 낸다(OPERATIONS.md 3절)
     assert catchup.DUE["daily"] < timedelta(hours=36)
     assert catchup.DUE["weekly"] < timedelta(days=8)
+
+
+def test_job_error_is_logged_and_next_job_runs(monkeypatch, caplog):
+    monkeypatch.setattr(catchup, "last_success", lambda url: {})  # 둘 다 밀림 → weekly, daily
+    ran = []
+
+    def fake_run(kind):
+        ran.append(kind)
+        if kind == "weekly":
+            raise OSError("로그 파일을 열 수 없음")
+        return 0
+
+    monkeypatch.setattr(catchup, "run_job", fake_run)
+    settings = type("S", (), {"database_url": "sqlite://"})()
+    assert catchup.check_once(settings) == 1
+    assert ran == ["weekly", "daily"]
+    assert "weekly 실행 중 오류" in caplog.text
+
+
+def test_loop_survives_unexpected_error(monkeypatch):
+    calls = []
+
+    def boom(settings):
+        calls.append(1)
+        raise RuntimeError("예상 못 한 오류")
+
+    monkeypatch.setattr(catchup, "check_once", boom)
+    monkeypatch.setattr(catchup.time, "sleep", lambda s: None)
+    catchup.run_loop(object(), interval=3600, rounds=3)  # 예외가 밖으로 나오지 않고 3번 모두 확인
+    assert len(calls) == 3

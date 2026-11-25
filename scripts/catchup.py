@@ -91,10 +91,33 @@ def check_once(settings: Settings) -> int:
     log.info("마지막 성공(UTC) %s → 실행 %s", shown, jobs or "없음")
     worst = 0
     for kind in jobs:
-        code = run_job(kind)
+        try:
+            code = run_job(kind)
+        except (
+            Exception
+        ):  # 로그 파일·파이썬 실행 실패 등. 다음 작업과 다음 주기는 계속한다(#44 리뷰)
+            log.exception("%s 실행 중 오류", kind)
+            code = 1
         log.info("%s 끝 exit=%s", kind, code)
         worst = max(worst, code)
     return worst
+
+
+def run_loop(settings: Settings, interval: int, delay: int = 0, rounds: int | None = None) -> None:
+    """delay 초 기다린 뒤 interval 초마다 check_once. 한 번이 실패해도 다음 주기는 계속 확인한다.
+
+    rounds 는 테스트용(None 이면 끝없이).
+    """
+    time.sleep(delay)
+    done = 0
+    while rounds is None or done < rounds:
+        try:
+            check_once(settings)
+        except Exception:  # 예상 못 한 오류로 상주 프로세스가 죽지 않게(#44 리뷰)
+            log.exception("확인 중 예상하지 못한 오류(다음 주기에 다시 확인)")
+        done += 1
+        if rounds is None or done < rounds:
+            time.sleep(interval)
 
 
 def hold_lock():
@@ -144,10 +167,8 @@ def main() -> int:
         log.info("이미 실행 중이라 끝냄")
         return 0
     log.info("시작(pid %s, %s초마다 확인)", os.getpid(), args.interval)
-    time.sleep(args.delay)
-    while True:
-        check_once(settings)
-        time.sleep(args.interval)
+    run_loop(settings, args.interval, args.delay)
+    return 0
 
 
 if __name__ == "__main__":
