@@ -40,7 +40,7 @@ def test_plain_sentence_for_urgent_tech_amendment():
     s = plain_sentence(it, "가상 AI SaaS 스타트업")
     assert s.startswith("전기통신사업법을 일부 고치는 법안입니다.")
     assert "가상 AI SaaS 스타트업의 업종(정보통신·AI)과 관련될 가능성이 높습니다." in s
-    assert "'소관위 처리' 단계까지 진행돼 서둘러 확인할" in s
+    assert "'소관위 처리' 단계까지 진행돼 확정에 가까워졌습니다" in s
 
 
 def test_plain_sentence_common_law_new_law_and_ended():
@@ -60,6 +60,15 @@ def test_plain_sentence_common_law_new_law_and_ended():
         "모든 기업 공통",
     )
     assert "이미 처리가 끝나" in plain_sentence(ended)
+    settled = _item(
+        "전기통신사업법 일부개정법률안", None, {"PPSL_DT": "2026-01-02", "PROM_DT": "2026-06-01"}, ["TECH"]
+    )
+    assert "이미 공포돼 확정된 법입니다" in plain_sentence(settled)
+    noticed = _item("전기통신사업법 일부개정법률안", None, {"PPSL_DT": "2026-01-02"}, ["TECH"])
+    noticed["notice"] = {"end_date": "2026-11-27", "days_left": 2, "link": None}
+    text = plain_sentence(noticed)
+    assert "입법예고 중이라 2026-11-27까지 의견을 낼 수 있습니다." in text
+    assert "지켜보면 됩니다" not in text
 
 
 def test_direction_is_marked_as_estimate():
@@ -83,7 +92,7 @@ def test_split_groups_and_metrics():
     assert [x["priority"] for x in g["우리 업종"]] == [0.5, 0.2]
     assert summary_metrics(items) == {
         "관련 법안": 3,
-        "서둘러 볼 것": 2,
+        "확정에 가까운 법안": 2,
         "의견 제출 가능": 1,
         "이번 주 변동": 1,
     }
@@ -152,3 +161,12 @@ def test_sentence_for_keyword_only_match():
         "가상 AI SaaS 스타트업이 등록한 키워드(개인정보)가 들어 있어 관련될 가능성이 낮습니다." in s
     )
     assert "의료" not in s.split("법안입니다.")[1]
+
+
+def test_split_groups_puts_keyword_hit_first_on_tie():
+    items = [
+        {"group": "우리 업종", "priority": 0.36, "keyword_hit": False, "bill": {"bill_id": "a"}},
+        {"group": "우리 업종", "priority": 0.36, "keyword_hit": True, "bill": {"bill_id": "b"}},
+        {"group": "우리 업종", "priority": 0.40, "keyword_hit": False, "bill": {"bill_id": "c"}},
+    ]
+    assert [x["bill"]["bill_id"] for x in split_groups(items)["우리 업종"]] == ["c", "b", "a"]

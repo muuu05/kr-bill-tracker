@@ -157,5 +157,18 @@ def test_company_crud_and_impacts(client):
     ended = client.get(f"/companies/{cid}/impacts", params={"include_ended": True}).json()
     assert ended["total"] > page["total"]
 
+    # 공포 전/공포 나누기: 둘을 합치면 전체, 상단 숫자는 나누기 전 전체 기준
+    pending = client.get(f"/companies/{cid}/impacts", params={"status": "pending"}).json()
+    settled = client.get(f"/companies/{cid}/impacts", params={"status": "settled"}).json()
+    assert pending["total"] + settled["total"] == page["total"]
+    assert all(not i["settled"] for i in pending["items"]) and all(i["settled"] for i in settled["items"])
+    assert pending["metrics"] == page["metrics"]
+    assert client.get(f"/companies/{cid}/impacts", params={"status": "x"}).status_code == 422
+    laws = client.get(f"/companies/{cid}/impacts", params={"per_law": True}).json()
+    assert laws["bills"] == page["total"]
+    assert laws["total"] + sum(i["same_law_more"] for i in laws["items"]) == page["total"]
+    kw = {i["bill"]["name"]: i["keyword_hit"] for i in page["items"]}
+    assert kw["농수산물 유통 및 가격안정에 관한 법률 일부개정법률안"] is True  # 키워드 '유통'
+
     assert client.delete(f"/companies/{cid}").status_code == 204
     assert client.get(f"/companies/{cid}/impacts").status_code == 404

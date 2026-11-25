@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
@@ -168,15 +168,18 @@ class SectorCount(BaseModel):
     code: str
     label: str
     bills: int
-    urgent: int = Field(description="시급도 0.6 이상(소관위 처리 이후)")
+    urgent: int = Field(description="진행도 0.6 이상(소관위 처리 이후, 확정에 가까운 법안)")
 
 
 class CompanyImpact(BaseModel):
     bill: BillSummary
     group: str = Field(description="우리 업종 | 모든 기업 공통")
     relevance: float
-    priority: float = Field(description="관련도 × 시급도")
+    priority: float = Field(description="관련도 × 진행도")
     reasons: list[str]
+    keyword_hit: bool = Field(False, description="기업이 등록한 키워드가 법안명·제안이유에 있음(같은 우선순위면 먼저)")
+    settled: bool = Field(False, description="공포돼 이미 확정된 법(의견을 낼 단계는 지남)")
+    same_law_more: int = Field(0, description="per_law=true 일 때 같은 법률을 고치는 법안이 더 있는 수")
     impact: dict[str, Any]
     notice: dict[str, Any] | None = Field(
         None, description="입법예고 중이면 마감일·남은 일수·의견 제출 링크(D-05 수집 결과, BILL_ID로 연결)"
@@ -189,7 +192,8 @@ class CompanyImpact(BaseModel):
 
 class CompanyImpactPage(BaseModel):
     company: CompanyOut
-    total: int
+    total: int = Field(description="목록 단위 전체 수(per_law=true 면 법률 수)")
+    bills: int = Field(0, description="잘라 내기 전 법안 수(status 적용 후)")
     items: list[CompanyImpact]
     metrics: dict[str, int] = Field(
         default_factory=dict, description="보드 상단 숫자(잘라 내기 전 관련 법안 전체 기준)"
@@ -308,6 +312,9 @@ def open_notices(session: Session, bill_ids: list[str], today: date) -> dict[str
         for bill_id, end, link in rows:
             out[bill_id] = {"end_date": end.isoformat(), "days_left": (end - today).days, "link": link}
     return out
+
+
+NOTICE_MIN_RELEVANCE = 0.5  # 관련도 '중간' 이상일 때만 입법예고 마감으로 순위를 올린다
 
 
 def notice_urgency(days_left: int) -> float:
@@ -636,6 +643,12 @@ def create_app(
         era: str | None = Query(None, description="예: 제22대"),
         include_ended: bool = Query(False, description="폐기·철회·부결된 법안도 포함"),
         limit: int = Query(30, ge=1, le=200),
+        status: Literal["pending", "settled"] | None = Query(
+            None, description="pending=공포 전(아직 바뀔 수 있음), settled=공포된 법만. 없으면 전부"
+        ),
+        per_law: bool = Query(
+            False, description="같은 법률을 고치는 법안은 우선순위가 가장 높은 하나만(나머지는 same_law_more)"
+        ),
     ) -> CompanyImpactPage:
         with session_factory() as session:
             c = session.get(Company, company_id)
@@ -665,6 +678,8 @@ def create_app(
                         relevance=rel,
                         priority=round(rel * imp.urgency["score"], 3),
                         reasons=reasons,
+                        keyword_hit=any(r.startswith("키워드:") for r in reasons),
+                        settled=imp.urgency["stage"] == "공포",
                         impact=imp.to_dict(),
                     )
                 )
@@ -678,20 +693,38 @@ def create_app(
                 x.notice = notices.get(x.bill.bill_id)
                 x.changed_this_week = x.bill.bill_id in changed
                 x.ai = ai.get(x.bill.bill_id)
-                if x.notice:  # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다
+                # 의견 제출 마감이 다가오면 지금 할 수 있는 일이 있으므로 순위를 올린다.
+                # 키워드 하나나 위원회 기본값만으로 걸린 법안(관련도 0.3)까지 올리면
+                # 관련 낮은 법안이 위를 차지하므로 관련도 '중간' 이상만 올린다(11/23 시연 점검)
+                if x.notice and x.relevance >= NOTICE_MIN_RELEVANCE:
                     boost = notice_urgency(x.notice["days_left"])
                     if boost > x.impact["urgency"]["score"]:
                         x.priority = round(x.relevance * boost, 3)
                         x.reasons = [*x.reasons, f"입법예고 의견 제출 마감 D-{x.notice['days_left']}"]
-        found.sort(key=lambda x: (x.priority, x.bill.proposed_on or date.min), reverse=True)
+        # 우선순위가 같으면(업종 점수가 비슷한 법안이 많다) 회사가 등록한 키워드가 걸린 법안을 먼저
+        found.sort(
+            key=lambda x: (x.priority, x.keyword_hit, x.bill.proposed_on or date.min), reverse=True
+        )
         metrics = summary_metrics(
             [
                 {"impact": x.impact, "notice": x.notice, "changed_this_week": x.changed_this_week}
                 for x in found
             ]
         )
+        if status:  # 상단 숫자(metrics)는 나누기 전 전체 기준 그대로
+            found = [x for x in found if x.settled == (status == "settled")]
+        bills = len(found)
+        if per_law:  # 잘라 내기(limit) 전에 묶어야 상위 목록이 한 법률로 채워지지 않는다
+            first: dict[str, CompanyImpact] = {}
+            for x in found:
+                key = x.impact.get("law_name") or x.bill.bill_id
+                if key in first:
+                    first[key].same_law_more += 1
+                else:
+                    first[key] = x
+            found = list(first.values())
         return CompanyImpactPage(
-            company=company, total=len(found), items=found[:limit], metrics=metrics
+            company=company, total=len(found), bills=bills, items=found[:limit], metrics=metrics
         )
 
     return app
