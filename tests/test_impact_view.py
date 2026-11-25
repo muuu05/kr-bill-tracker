@@ -64,6 +64,11 @@ def test_plain_sentence_common_law_new_law_and_ended():
         "전기통신사업법 일부개정법률안", None, {"PPSL_DT": "2026-01-02", "PROM_DT": "2026-06-01"}, ["TECH"]
     )
     assert "이미 공포돼 확정된 법입니다" in plain_sentence(settled)
+    noticed = _item("전기통신사업법 일부개정법률안", None, {"PPSL_DT": "2026-01-02"}, ["TECH"])
+    noticed["notice"] = {"end_date": "2026-11-27", "days_left": 2, "link": None}
+    text = plain_sentence(noticed)
+    assert "입법예고 중이라 2026-11-27까지 의견을 낼 수 있습니다." in text
+    assert "지켜보면 됩니다" not in text
 
 
 def test_direction_is_marked_as_estimate():

@@ -112,14 +112,14 @@ st.caption(
     + (f" · {company['note']}" if company.get("note") else "")
 )
 
-def load_impacts(status: str) -> dict[str, Any]:
-    """status: pending = 공포 전(아직 바뀔 수 있음), settled = 이미 공포된 법."""
+def load_impacts(status: str, n: int) -> dict[str, Any]:
+    """status: pending = 공포 전(아직 바뀔 수 있음), settled = 이미 공포된 법. n = 받아 올 법률 수."""
     return api(
         "GET",
         f"/companies/{company['id']}/impacts",
         params={
             "include_ended": include_ended,
-            "limit": limit,
+            "limit": n,
             "status": status,
             "per_law": True,  # 같은 법률 개정안은 하나로(잘라 내기 전에 API 가 묶음)
             **({"era": era_param} if era_param else {}),
@@ -127,8 +127,9 @@ def load_impacts(status: str) -> dict[str, Any]:
     )
 
 
-page = load_impacts("pending")
-settled = load_impacts("settled")
+# 공포 전 목록은 '우리 업종'과 '모든 기업 공통' 두 탭이 나눠 쓰므로 넉넉히 받아 탭마다 limit 개씩 자른다
+page = load_impacts("pending", 200)
+settled = load_impacts("settled", limit)
 items: list[dict[str, Any]] = page["items"]
 
 m = page.get("metrics") or summary_metrics(items)  # 상단 숫자는 관련 법안 전체(공포 포함) 기준
@@ -137,10 +138,10 @@ for col, (label, value) in zip(cols, m.items(), strict=True):
     col.metric(label, f"{value:,}건")
 st.caption(
     f"위 숫자는 관련 법안 전체 기준입니다. 아래 목록은 아직 바뀔 수 있는 법안(공포 전) {page['bills']:,}건과 "
-    f"이미 공포된 법 {settled['bills']:,}건을 나누고, 같은 법률을 고치는 법안은 하나로 묶어 우선순위 상위 {limit}개 법률씩 보여 줍니다."
+    f"이미 공포된 법 {settled['bills']:,}건을 나누고, 같은 법률을 고치는 법안은 하나로 묶어 탭마다 우선순위 상위 {limit}개 법률을 보여 줍니다."
 )
 
-groups = split_groups(items)
+groups = {k: v[:limit] for k, v in split_groups(items).items()}
 tab_ours, tab_common, tab_settled, tab_sectors = st.tabs(
     [
         f"우리 업종 · 진행 중 ({len(groups['우리 업종'])})",

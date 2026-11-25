@@ -47,7 +47,7 @@ def bills_frame(items: list[dict[str, Any]]) -> pd.DataFrame:
                 "제안자": b["proposer"],
                 "제안일": b["proposed_on"],
                 "단계": b["stage"],
-                "처리결과": b["proc_result"],
+                "처리결과": b["proc_result"] or "-",
                 "대": b["era"],
             }
             for b in items

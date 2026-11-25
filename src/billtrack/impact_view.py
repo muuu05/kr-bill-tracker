@@ -95,6 +95,8 @@ def plain_sentence(
         third = "이미 처리가 끝나(폐기·철회 등) 지금 대응할 필요는 낮습니다."
     elif stage == SETTLED_STAGE:
         third = "이미 공포돼 확정된 법입니다. 시행일과 우리 회사가 준비할 일을 확인하세요."
+    elif notice := item.get("notice"):  # 입법예고 중이면 '지켜보라'가 아니라 지금 할 수 있는 일을 말한다
+        third = f"입법예고 중이라 {notice['end_date']}까지 의견을 낼 수 있습니다."
     elif urg.get("score", 0) >= URGENT:
         third = f"지금 '{stage}' 단계까지 진행돼 확정에 가까워졌습니다. 내용을 미리 확인하세요."
     else:
